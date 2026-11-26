@@ -1,0 +1,255 @@
+/* ==========================================================================
+   MobileBottomNav.css - Barra de Navegación Nativa Móvil (Ease Health Style)
+   ========================================================================== */
+
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--bottom-nav-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: rgba(255, 254, 252, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--color-border-mist);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 100;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ocultar en escritorio (>=1024px) */
+@media (min-width: 1024px) {
+  .mobile-bottom-nav,
+  .mobile-drawer-overlay {
+    display: none !important;
+  }
+}
+
+/* Elementos de la barra inferior */
+.mobile-nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  color: var(--color-forest-ink);
+  opacity: 0.65;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: all 0.15s ease;
+  min-height: 48px;
+}
+
+.mobile-nav-btn:active {
+  transform: scale(0.94);
+}
+
+.mobile-nav-btn.active {
+  opacity: 1;
+  color: var(--color-forest-ink);
+}
+
+.mobile-nav-btn.active .mobile-nav-icon-wrap {
+  background-color: var(--color-keylime-wash);
+  color: var(--color-forest-ink);
+  border-radius: 12px;
+}
+
+.mobile-nav-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 28px;
+  border-radius: 8px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.mobile-nav-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Botón Central Destacado: Escanear QR */
+.mobile-nav-scan-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: -18px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-forest-ink);
+  text-decoration: none;
+  padding: 0 4px;
+}
+
+.mobile-nav-scan-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: var(--color-forest-ink);
+  color: var(--color-cream-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+  border: 3px solid var(--color-cream-paper);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mobile-nav-scan-btn:active .mobile-nav-scan-circle {
+  transform: scale(0.92);
+}
+
+.mobile-nav-scan-label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-forest-ink);
+  margin-top: 3px;
+}
+
+/* ==========================================================================
+   Drawer / Menú deslizante para "Más Módulos"
+   ========================================================================== */
+.mobile-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 62, 23, 0.35); /* botanical overlay */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 200;
+  animation: drawerFadeIn 0.2s ease;
+  display: flex;
+  align-items: flex-end;
+}
+
+@keyframes drawerFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mobile-drawer-sheet {
+  background: var(--color-cream-paper);
+  width: 100%;
+  max-height: 85vh;
+  border-radius: 24px 24px 0 0;
+  border-top: 1px solid var(--color-border-mist);
+  padding: 1.25rem 1.25rem calc(var(--safe-bottom) + 1.25rem);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+  display: flex;
+  flex-direction: column;
+  animation: drawerSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes drawerSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Tirador (Drag handle) */
+.mobile-drawer-handle {
+  width: 40px;
+  height: 4px;
+  background: var(--color-slate-hush);
+  border-radius: 2px;
+  margin: 0 auto 1.25rem;
+}
+
+.mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border-mist);
+}
+
+.mobile-drawer-title {
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
+  font-weight: 700 !important;
+  color: var(--color-forest-ink);
+  margin: 0;
+}
+
+.mobile-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.mobile-drawer-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 0.5rem;
+  background: var(--color-keylime-wash);
+  border: 1px solid var(--color-border-mist);
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--color-forest-ink);
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+}
+
+.mobile-drawer-item:active {
+  background: var(--color-mint-veil);
+  transform: scale(0.96);
+}
+
+.mobile-drawer-item.active {
+  background: var(--color-sage-mist);
+  border-color: var(--color-forest-ink);
+  color: var(--color-forest-ink);
+  font-weight: 600;
+}
+
+.mobile-drawer-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-forest-ink) !important;
+  color: var(--color-cream-paper);
+}
+
+.mobile-drawer-name {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Footer del Drawer */
+.mobile-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-mist);
+  gap: 0.75rem;
+}

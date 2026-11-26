@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Dashboard.css - Modern AgriTech B2B Theme for AgroControl
+   ========================================================================== */
+
+/* Secciones Dashboard Responsive */
+.dashboard-mobile-section {
+  display: none;
+}
+.dashboard-desktop-section {
+  display: block;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-mobile-section {
+    display: block !important;
+  }
+  .dashboard-desktop-section {
+    display: none !important;
+  }
+}
+
+/* === Dashboard Header === */
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.page-title {
+  font-family: var(--font-sans);
+  font-size: 1.875rem;
+  font-weight: 700 !important;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.last-update {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.btn-sm {
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* === KPI Grid === */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+/* Base KPI Card: White surface, shadow-sm, slate-200 border, rounded-xl */
+.kpi-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.kpi-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  transform: translateY(-1px);
+}
+
+.kpi-skeleton {
+  opacity: 0.5;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 0.25; }
+}
+
+.kpi-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+/* Big clear dark numbers + small gray title */
+.kpi-value {
+  font-family: var(--font-sans);
+  font-size: 1.75rem;
+  font-weight: 700 !important;
+  color: #0f172a;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  order: 2;
+}
+
+.kpi-label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  order: 1;
+}
+
+/* Pastel Icon Variations on Crisp White Cards */
+.kpi-green  .kpi-icon { background: #ecfdf5; color: #059669; }
+.kpi-blue   .kpi-icon { background: #eff6ff; color: #2563eb; }
+.kpi-amber  .kpi-icon { background: #fffbeb; color: #d97706; }
+.kpi-teal   .kpi-icon { background: #f0fdfa; color: #0d9488; }
+.kpi-purple .kpi-icon { background: #f5f3ff; color: #7c3aed; }
+.kpi-orange .kpi-icon { background: #fff7ed; color: #ea580c; }
+.kpi-red    { background: #ffffff; border-color: #fecaca; }
+.kpi-red    .kpi-icon { background: #fef2f2; color: #dc2626; }
+.kpi-red    .kpi-value { color: #dc2626; }
+.kpi-rose   { background: #ffffff; border-color: #fecdd3; }
+.kpi-rose   .kpi-icon { background: #fff1f2; color: #e11d48; }
+.kpi-rose   .kpi-value { color: #e11d48; }
+.kpi-gray   .kpi-icon { background: #f1f5f9; color: #64748b; }
+
+/* === Charts Section === */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.charts-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.chart-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+}
+
+.chart-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.chart-card-header h3 {
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 700 !important;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+.chart-subtitle {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.chart-body {
+  position: relative;
+  height: 230px;
+}
+
+.chart-body-sm {
+  height: 190px;
+}
+
+.chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #64748b;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.chart-empty p {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.chart-empty.sm {
+  gap: 0.5rem;
+}
+
+/* ==========================================
+   RESPONSIVE BREAKPOINTS
+   ========================================== */
+@media (max-width: 1200px) {
+  .charts-grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid      { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 1024px) {
+  .charts-grid   { grid-template-columns: 1fr; }
+  .charts-grid-3 { grid-template-columns: 1fr; }
+  .kpi-grid      { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .charts-grid,
+  .charts-grid-3 { grid-template-columns: 1fr; }
+  .kpi-grid      { grid-template-columns: repeat(2, 1fr); }
+
+  .kpi-card {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+
+  .kpi-value { font-size: 1.4rem; }
+
+  .chart-body    { height: 200px; }
+  .chart-body-sm { height: 180px; }
+
+  .chart-card {
+    padding: 1.25rem;
+  }
+}

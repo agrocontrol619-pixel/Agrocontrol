@@ -1,0 +1,48 @@
+from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+from rest_framework_simplejwt.views import (
+    TokenRefreshView,
+)
+from users.views import CustomTokenObtainPairView, CurrentUserView, PublicRegisterView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    
+    # JWT Auth Endpoints con user & role en payload
+    path('api/auth/login/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/register/', PublicRegisterView.as_view(), name='auth_register'),
+    path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/auth/me/', CurrentUserView.as_view(), name='current_user'),
+    path('api/v1/auth/login/', CustomTokenObtainPairView.as_view(), name='v1_token_obtain_pair'),
+    path('api/v1/auth/register/', PublicRegisterView.as_view(), name='v1_auth_register'),
+    path('api/v1/auth/refresh/', TokenRefreshView.as_view(), name='v1_token_refresh'),
+    path('api/v1/auth/me/', CurrentUserView.as_view(), name='v1_current_user'),
+    
+    # App Endpoints (api/)
+    path('api/', include('users.urls')),
+    path('api/', include('lots.urls')),
+    path('api/', include('livestock.urls')),
+    path('api/', include('weighing.urls')),
+    path('api/', include('feeding.urls')),
+    path('api/', include('veterinary.urls')),
+    path('api/', include('costs.urls')),
+    path('api/', include('dashboard.urls')),
+    path('api/', include('reports.urls')),
+
+    # App Endpoints (api/v1/)
+    path('api/v1/', include('users.urls')),
+    path('api/v1/', include('lots.urls')),
+    path('api/v1/', include('livestock.urls')),
+    path('api/v1/', include('weighing.urls')),
+    path('api/v1/', include('feeding.urls')),
+    path('api/v1/', include('veterinary.urls')),
+    path('api/v1/', include('costs.urls')),
+    path('api/v1/', include('dashboard.urls')),
+    path('api/v1/', include('reports.urls')),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+

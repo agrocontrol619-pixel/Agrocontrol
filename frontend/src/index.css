@@ -1,0 +1,418 @@
+@import "tailwindcss";
+
+@theme {
+  /* Modern AgriTech B2B Palette */
+  --color-forest-ink: #059669;       /* emerald-600 primary */
+  --color-cream-paper: #f8fafc;      /* slate-50 dashboard bg */
+  --color-keylime-wash: #ecfdf5;     /* emerald-50 subtle surface */
+  --color-mint-veil: #d1fae5;        /* emerald-100 hover surface */
+  --color-sage-mist: #a7f3d0;        /* emerald-200 */
+  --color-slate-hush: #e2e8f0;       /* slate-200 */
+  --color-charcoal: #0f172a;         /* slate-900 primary text */
+  --color-border-mist: #e2e8f0;      /* slate-200 border */
+  --color-forest-shadow: #047857;    /* emerald-700 hover */
+
+  /* Sans-serif everywhere (no Serif) */
+  --font-serif: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-faire-octave: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-suisse-intl: "Plus Jakarta Sans", "Inter", sans-serif;
+
+  --radius-cards: 0.75rem;
+  --radius-buttons: 0.5rem;
+}
+
+:root {
+  /* Modern AgriTech Design System Tokens */
+  --color-forest-ink: #059669;
+  --color-sage-mist: #a7f3d0;
+  --color-keylime-wash: #ecfdf5;
+  --color-mint-veil: #d1fae5;
+  --color-slate-hush: #f1f5f9;
+  --color-cream-paper: #f8fafc;
+  --color-charcoal: #0f172a;
+  --color-border-mist: #e2e8f0;
+  --color-forest-shadow: #047857;
+
+  /* Aliases for project compatibility */
+  --color-primary: #059669;
+  --color-primary-light: #10b981;
+  --color-secondary: #166534;
+  --color-accent: #059669;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-text-main: #0f172a;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+
+  /* Status Colors */
+  --color-success: #059669;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+
+  /* Safe Areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Touch Targets */
+  --touch-target-min: 42px;
+  --touch-target-comfortable: 46px;
+  --bottom-nav-height: 64px;
+
+  /* Typography Scale */
+  --font-serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-family: var(--font-sans);
+
+  /* Elevation & Depth */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-nav: 0 1px 3px 0 rgb(0 0 0 / 0.06);
+
+  /* Border Radius */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.75rem;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  /* Typography Utilities: Bold & Semibold Sans-Serif */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    font-family: var(--font-sans);
+    margin-bottom: 1rem;
+  }
+
+  /* Base Form Elements */
+  input, select, textarea {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-family: var(--font-sans);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    min-height: var(--touch-target-min);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  }
+
+  /* Tables — Modern B2B AgriTech */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #ffffff;
+  }
+
+  th, td {
+    padding: 0.875rem 1.25rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  th {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    background-color: #f8fafc;
+  }
+
+  tbody tr {
+    transition: background-color 0.15s;
+    background-color: #ffffff;
+  }
+
+  tbody tr:hover {
+    background-color: #f8fafc !important;
+  }
+}
+
+/* Card Surfaces — Clean White with subtle border & shadow */
+.glass {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.glass-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: #cbd5e1;
+}
+
+.eyebrow-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #059669;
+}
+
+/* Buttons — Structured, Solid Primary & Clean Outline Secondary */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.5rem;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  min-height: var(--touch-target-min);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+}
+
+.btn-primary:hover {
+  background-color: #047857 !important;
+}
+
+.btn-outline {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
+}
+
+.btn-outline:hover {
+  background-color: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Touch-friendly icon action buttons */
+.btn-icon-touch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.btn-icon-touch:hover {
+  background-color: #f8fafc;
+  color: #059669;
+  border-color: #cbd5e1;
+}
+
+.btn-icon-touch:active {
+  transform: scale(0.95);
+}
+
+/* Layout Utils */
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 0.5rem; }
+.gap-4 { gap: 1rem; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 768px) {
+  .grid-cols-3, .grid-cols-4 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+  .glass-card {
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+  }
+  .btn-mobile-full {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .glass-card {
+    padding: 1rem;
+    border-radius: 0.75rem;
+  }
+}
+
+.table-wrapper table {
+  min-width: 650px;
+}
+
+.modules-grid-mobile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.75rem;
+}
+
+/* Mobile-First Data Cards */
+.mobile-card-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.mobile-data-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1rem 1.125rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.mobile-data-card:active {
+  transform: scale(0.99);
+  background-color: #f8fafc;
+}
+
+.mobile-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mobile-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  background-color: #f8fafc;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+}
+
+.mobile-metric-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-metric-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.mobile-metric-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.mobile-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Floating Action Button (FAB) on mobile */
+.mobile-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 1rem);
+  width: 54px;
+  height: 54px;
+  border-radius: 0.75rem;
+  background: #059669;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 15px -3px rgba(5, 150, 105, 0.3);
+  border: none;
+  cursor: pointer;
+  z-index: 45;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mobile-fab:active {
+  transform: scale(0.92);
+}
