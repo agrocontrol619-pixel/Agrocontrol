@@ -39,7 +39,11 @@ ALLOWED_HOSTS = [
     '.ngrok-free.app',
     '.ngrok.io',
     '.ngrok-free.dev',
+    '.up.railway.app',
 ]
+railway_domain = os.getenv('RAILWAY_PUBLIC_DOMAIN', '').strip()
+if railway_domain and railway_domain not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(railway_domain)
 extra_hosts = os.getenv('DJANGO_ALLOWED_HOSTS', '')
 if extra_hosts:
     for h in extra_hosts.split(','):
@@ -92,7 +96,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'frontend' / 'dist'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -116,6 +120,9 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+if os.getenv('DATABASE_URL'):
+    import dj_database_url
+    DATABASES['default'] = dj_database_url.config(conn_max_age=600)
 
 
 # Password validation
@@ -152,16 +159,22 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 # Where `collectstatic` will collect static files for production
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+FRONTEND_DIST_DIR = BASE_DIR / 'frontend' / 'dist'
+FRONTEND_ASSETS_DIR = FRONTEND_DIST_DIR / 'assets'
+STATICFILES_DIRS = [FRONTEND_ASSETS_DIR] if FRONTEND_ASSETS_DIR.exists() else []
+if FRONTEND_DIST_DIR.exists():
+    WHITENOISE_ROOT = FRONTEND_DIST_DIR
 
 # Media files (User uploaded images/files)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Use WhiteNoise to serve static files efficiently
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 
 # Custom User Model
 AUTH_USER_MODEL = 'users.User'
@@ -193,11 +206,12 @@ CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:5173',
 ]
 
-# Permitir orígenes dinámicos de ngrok en desarrollo
+# Permitir orígenes dinámicos de ngrok y Railway
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://.*\.ngrok-free\.app$",
     r"^https://.*\.ngrok\.io$",
     r"^https://.*\.ngrok-free\.dev$",
+    r"^https://.*\.up\.railway\.app$",
 ]
 
 # Leer URLs de Frontend ngrok desde .env
@@ -206,14 +220,19 @@ if frontend_ngrok_url:
     if frontend_ngrok_url not in CORS_ALLOWED_ORIGINS:
         CORS_ALLOWED_ORIGINS.append(frontend_ngrok_url)
 
-# CSRF Trusted Origins (Obligatorio en Django para evitar Error 403 con túneles ngrok)
+# CSRF Trusted Origins (Obligatorio en Django para evitar Error 403 con túneles ngrok y Railway)
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     'https://*.ngrok-free.app',
     'https://*.ngrok.io',
     'https://*.ngrok-free.dev',
+    'https://*.up.railway.app',
 ]
+if railway_domain:
+    railway_origin = f"https://{railway_domain}"
+    if railway_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(railway_origin)
 
 backend_ngrok_url = os.getenv('BACKEND_NGROK_URL', '').strip().rstrip('/')
 if backend_ngrok_url and backend_ngrok_url not in CSRF_TRUSTED_ORIGINS:

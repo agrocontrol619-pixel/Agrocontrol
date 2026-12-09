@@ -11,6 +11,8 @@ import Lots from '../pages/Lots/Lots';
 import Weighing from '../pages/Weighing/Weighing';
 import Feeding from '../pages/Feeding/Feeding';
 import Veterinary from '../pages/Veterinary/Veterinary';
+import DashboardVeterinario from '../pages/Veterinary/DashboardVeterinario';
+import MedicalInventory from '../pages/Veterinary/MedicalInventory';
 import Costs from '../pages/Costs/Costs';
 import Reports from '../pages/Reports/Reports';
 import Settings from '../pages/Settings/Settings';
@@ -29,8 +31,10 @@ import LotDetail from '../pages/Lots/LotDetail';
 
 // Redirección inteligente de raíz/dashboard según rol
 function RoleBasedHomeRedirect() {
-  const { isComercializador } = useAuth();
-  return <Navigate to={isComercializador ? "/dashboard-comercial" : "/dashboard"} replace />;
+  const { isComercializador, isVeterinario } = useAuth();
+  if (isComercializador) return <Navigate to="/dashboard-comercial" replace />;
+  if (isVeterinario) return <Navigate to="/dashboard-veterinario" replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 function AppRoutes() {
@@ -80,11 +84,29 @@ function AppRoutes() {
                         }
                       />
 
-                      {/* ── MÓDULOS DE PRODUCCIÓN (Admin, Veterinario y Ganadero con datos aislados) ── */}
+                      {/* ── MÓDULOS DEL VETERINARIO ── */}
+                      <Route
+                        path="dashboard-veterinario"
+                        element={
+                          <ProtectedRoute allowedRoles={['VETERINARIO', 'ADMIN', 'ADMINISTRADOR']}>
+                            <DashboardVeterinario />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="inventario-medico"
+                        element={
+                          <ProtectedRoute allowedRoles={['VETERINARIO', 'ADMIN', 'ADMINISTRADOR']}>
+                            <MedicalInventory />
+                          </ProtectedRoute>
+                        }
+                      />
+
+                      {/* ── MÓDULOS DE PRODUCCIÓN (Admin y Ganadero; Veterinario solo en Padrón y Sanidad) ── */}
                       <Route
                         path="dashboard"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <Dashboard />
                           </ProtectedRoute>
                         }
@@ -108,7 +130,7 @@ function AppRoutes() {
                       <Route
                         path="lots"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <Lots />
                           </ProtectedRoute>
                         }
@@ -116,7 +138,7 @@ function AppRoutes() {
                       <Route
                         path="lots/:id"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <LotDetail />
                           </ProtectedRoute>
                         }
@@ -124,7 +146,7 @@ function AppRoutes() {
                       <Route
                         path="weighing"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <Weighing />
                           </ProtectedRoute>
                         }
@@ -132,7 +154,7 @@ function AppRoutes() {
                       <Route
                         path="weighing/lot/:id"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <WeighingLotDetail />
                           </ProtectedRoute>
                         }
@@ -140,7 +162,7 @@ function AppRoutes() {
                       <Route
                         path="feeding"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'VETERINARIO', 'GANADERO', 'CLIENTE']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'ADMINISTRADOR', 'GANADERO', 'CLIENTE']}>
                             <Feeding />
                           </ProtectedRoute>
                         }

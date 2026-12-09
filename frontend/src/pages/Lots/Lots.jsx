@@ -5,6 +5,7 @@ import { useLots } from '../../context/LotsContext';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
 import PageHeader from '../../components/PageHeader';
+import ActionButton, { ActionButtonGroup } from '../../components/ActionButton';
 import LotForm from './LotForm';
 import './Lots.css';
 
@@ -119,8 +120,8 @@ export default function Lots() {
           </div>
         ) : (
           <>
-            {/* ── TABLA ESCRITORIO (>=768px) ── */}
-            <div className="table-wrapper hidden md:block">
+            {/* ── TABLA DE LOTES ── */}
+            <div className="table-wrapper">
               <table>
                 <thead>
                   <tr>
@@ -155,101 +156,33 @@ export default function Lots() {
                         <Badge label={lot.estado} color={estadoColor[lot.estado] || 'gray'} />
                       </td>
                       <td>
-                        <div className="action-buttons">
-                          <Link
+                        <ActionButtonGroup>
+                          <ActionButton
+                            variant="view"
+                            tooltip="Ver"
                             to={`/lots/${lot.id}`}
-                            className="btn-action view"
-                            title="Ver Detalle del Lote"
-                          >
-                            <Eye size={16} />
-                          </Link>
-                          <button
-                            className="btn-action edit"
+                            icon={<Eye size={16} />}
+                          />
+                          <ActionButton
+                            variant="edit"
+                            tooltip="Editar"
                             onClick={() => handleEdit(lot)}
-                            title="Editar"
-                          >
-                            <Pencil size={16} />
-                          </button>
+                            icon={<Pencil size={16} />}
+                          />
                           {lot.estado !== 'CERRADO' && (
-                            <button
-                              className="btn-action delete"
+                            <ActionButton
+                              variant="delete"
+                              tooltip="Eliminar"
                               onClick={() => setConfirmDelete(lot)}
-                              title="Eliminar"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                              icon={<Trash2 size={16} />}
+                            />
                           )}
-                        </div>
+                        </ActionButtonGroup>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-
-            {/* ── VISTA DE TARJETAS MÓVILES (<768px) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {filtered.map((lot) => (
-                <div key={lot.id} className="mobile-data-card">
-                  <div className="mobile-card-header">
-                    <div className="flex items-center gap-2">
-                      <span className="code-chip">{lot.codigo}</span>
-                      <Link
-                        to={`/lots/${lot.id}`}
-                        className="font-black text-base text-gray-900 hover:text-emerald-700 leading-tight"
-                      >
-                        {lot.nombre}
-                      </Link>
-                    </div>
-                    <Badge label={lot.estado} color={estadoColor[lot.estado] || 'gray'} />
-                  </div>
-
-                  <div className="mobile-card-metrics">
-                    <div className="mobile-metric-item">
-                      <span className="mobile-metric-label">Corral</span>
-                      <span className="mobile-metric-val">{lot.corral || 'Sin corral'}</span>
-                    </div>
-                    <div className="mobile-metric-item">
-                      <span className="mobile-metric-label">Animales</span>
-                      <span className="mobile-metric-val text-emerald-800 font-extrabold flex items-center gap-1">
-                        🐂 {lot.cantidad_animales ?? 0}
-                      </span>
-                    </div>
-                    <div className="mobile-metric-item col-span-2">
-                      <span className="mobile-metric-label">Fecha de Inicio</span>
-                      <span className="mobile-metric-val text-xs text-gray-600">
-                        {lot.fecha_inicio || 'No registrada'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mobile-card-actions">
-                    <Link
-                      to={`/lots/${lot.id}`}
-                      className="btn-action view"
-                      title="Ver Detalle"
-                    >
-                      <Eye size={18} />
-                    </Link>
-                    <button
-                      className="btn-action edit"
-                      onClick={() => handleEdit(lot)}
-                      title="Editar Lote"
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    {lot.estado !== 'CERRADO' && (
-                      <button
-                        className="btn-action delete"
-                        onClick={() => setConfirmDelete(lot)}
-                        title="Eliminar Lote"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
           </>
         )}

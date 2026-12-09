@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Layers, Tag, Scale, Salad, Stethoscope, DollarSign, BarChart3, Users } from 'lucide-react';
+import { Layers, Tag, Scale, Salad, Stethoscope, DollarSign, BarChart3 } from 'lucide-react';
 
 const customEase = [0.16, 1, 0.3, 1];
 
@@ -70,12 +70,6 @@ export default function ModulesGrid() {
       title: "Reportes y Análisis",
       desc: "Genera informes gerenciales filtrables por lote/fecha con exportación limpia a CSV y PDF para bancos y socios.",
       color: "indigo"
-    },
-    {
-      icon: <Users size={24} />,
-      title: "Usuarios y Roles",
-      desc: "Asigna permisos diferenciados para propietarios, administradores de confinamiento, veterinarios y vaqueros.",
-      color: "cyan"
     }
   ];
 

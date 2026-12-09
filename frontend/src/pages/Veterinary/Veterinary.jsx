@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Plus, Trash2, Stethoscope, AlertTriangle } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  Plus, Trash2, Stethoscope, AlertTriangle, ShieldAlert, ShieldCheck, Activity
+} from 'lucide-react';
 import { veterinaryService, animalsService } from '../../services/api';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
@@ -10,18 +12,29 @@ import '../Lots/Lots.css';
 export default function Veterinary() {
   const [treatments, setTreatments] = useState([]);
   const [animals, setAnimals] = useState([]);
+  const [quarantineSummary, setQuarantineSummary] = useState({
+    active_quarantines: 0,
+    active_withdrawals: 0,
+    outbreaks: [],
+  });
   const [loading, setLoading] = useState(true);
   const [filterAnimal, setFilterAnimal] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'WITHDRAWAL' | 'QUARANTINE'
   const [showModal, setShowModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [isolatingDiag, setIsolatingDiag] = useState(null);
 
   const fetchTreatments = async () => {
     setLoading(true);
     try {
       const params = {};
       if (filterAnimal) params.animal = filterAnimal;
-      const res = await veterinaryService.getTreatments(params);
-      setTreatments(res.data);
+      const [trRes, sumRes] = await Promise.all([
+        veterinaryService.getTreatments(params),
+        veterinaryService.getQuarantineSummary(),
+      ]);
+      setTreatments(trRes.data || []);
+      if (sumRes.data) setQuarantineSummary(sumRes.data);
     } catch (err) {
       console.error('Error al obtener tratamientos', err);
     } finally {
@@ -32,7 +45,7 @@ export default function Veterinary() {
   const fetchAnimals = async () => {
     try {
       const res = await animalsService.getAll();
-      setAnimals(res.data);
+      setAnimals(res.data || []);
     } catch (err) {
       console.error('Error al obtener animales', err);
     }
@@ -67,11 +80,58 @@ export default function Veterinary() {
     }
   };
 
+  const handleToggleQuarantine = async (treatment) => {
+    const isActive = Boolean(treatment.cuarentena_activa);
+    let fin = null;
+    if (!isActive) {
+      const d = new Date();
+      d.setDate(d.getDate() + 14);
+      fin = d.toISOString().split('T')[0];
+    }
+    try {
+      await veterinaryService.updateTreatment(treatment.id, {
+        en_cuarentena: !isActive,
+        fecha_fin_cuarentena: fin,
+      });
+      fetchTreatments();
+    } catch (err) {
+      console.error('Error al cambiar estado de cuarentena', err);
+      alert('No se pudo actualizar la cuarentena.');
+    }
+  };
+
+  const handleQuarantineOutbreak = async (diagnostico) => {
+    setIsolatingDiag(diagnostico);
+    try {
+      await veterinaryService.quarantineOutbreak({
+        diagnostico,
+        dias_cuarentena: 14,
+      });
+      await fetchTreatments();
+    } catch (err) {
+      console.error('Error al aplicar cuarentena grupal', err);
+      alert('No se pudo aplicar cuarentena al brote.');
+    } finally {
+      setIsolatingDiag(null);
+    }
+  };
+
+  const hoy = new Date().toISOString().split('T')[0];
+
+  const filteredTreatments = useMemo(() => {
+    return treatments.filter((t) => {
+      const esApto = t.fecha_apta_faeno ? t.fecha_apta_faeno <= hoy : true;
+      if (statusFilter === 'WITHDRAWAL') return !esApto;
+      if (statusFilter === 'QUARANTINE') return Boolean(t.cuarentena_activa);
+      return true;
+    });
+  }, [treatments, statusFilter, hoy]);
+
   return (
-    <div className="veterinary-page">
+    <div className="veterinary-page" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <PageHeader
         title="Sanidad y Tratamientos"
-        subtitle="Control clínico de novillos y verificación de días de retiro para faeno"
+        subtitle="Control clínico, días de retiro para faeno y aislamiento preventivo por cuarentena"
         action={
           <button
             id="btn-nuevo-tratamiento"
@@ -83,8 +143,99 @@ export default function Veterinary() {
         }
       />
 
+      {/* 3 KPIs Compactos */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between shadow-xs">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              En Retiro (Faeno)
+            </span>
+            <span className="text-xl font-black text-slate-900">
+              {quarantineSummary.active_withdrawals} <span className="text-xs font-semibold text-slate-500">cabezas</span>
+            </span>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <AlertTriangle size={18} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between shadow-xs">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              En Cuarentena Activa
+            </span>
+            <span className="text-xl font-black text-orange-700">
+              {quarantineSummary.active_quarantines} <span className="text-xs font-semibold text-slate-500">cabezas</span>
+            </span>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+            <ShieldAlert size={18} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between shadow-xs">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              Alertas de Brote (≥2 casos)
+            </span>
+            <span className="text-xl font-black text-slate-900">
+              {quarantineSummary.outbreaks?.length || 0} <span className="text-xs font-semibold text-slate-500">diagnósticos</span>
+            </span>
+          </div>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${(quarantineSummary.outbreaks?.length || 0) > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>
+            <Activity size={18} />
+          </div>
+        </div>
+      </div>
+
+      {/* Alerta Discreta de Posibles Brotes (solo si existen síntomas repetidos en 2+ animales) */}
+      {quarantineSummary.outbreaks?.length > 0 && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-3.5 flex flex-col gap-2">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-orange-800">
+            <ShieldAlert size={15} />
+            <span>Posible brote sanitario detectado (síntomas repetidos en múltiples animales)</span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {quarantineSummary.outbreaks.map((ob) => {
+              const todosAislados = ob.en_cuarentena >= ob.animales_afectados;
+              return (
+                <div
+                  key={ob.diagnostico}
+                  className="bg-white border border-orange-200/80 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <strong className="text-slate-900">{ob.diagnostico}</strong>{' '}
+                    <span className="text-slate-600">
+                      — {ob.animales_afectados} animales afectados
+                      {ob.lotes?.length ? ` (${ob.lotes.join(', ')})` : ''}
+                    </span>
+                  </div>
+
+                  {todosAislados ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                      <ShieldCheck size={13} /> Todos en cuarentena ({ob.en_cuarentena}/{ob.animales_afectados})
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isolatingDiag === ob.diagnostico}
+                      onClick={() => handleQuarantineOutbreak(ob.diagnostico)}
+                      className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] cursor-pointer transition-colors"
+                    >
+                      {isolatingDiag === ob.diagnostico
+                        ? 'Aislando...'
+                        : `Poner los ${ob.animales_afectados} en Cuarentena (14 días)`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Filtros */}
-      <div className="filter-bar glass-card">
+      <div className="filter-bar glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
         <select
           id="filter-animal-vet"
           value={filterAnimal}
@@ -95,6 +246,36 @@ export default function Veterinary() {
             <option key={a.id} value={a.id}>{a.arete} - {a.raza}</option>
           ))}
         </select>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('ALL')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+              statusFilter === 'ALL' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('WITHDRAWAL')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+              statusFilter === 'WITHDRAWAL' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            En Retiro
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('QUARANTINE')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+              statusFilter === 'QUARANTINE' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            En Cuarentena
+          </button>
+        </div>
       </div>
 
       {/* Tabla */}
@@ -104,138 +285,94 @@ export default function Veterinary() {
             <div className="spinner-lg" />
             <p>Cargando registros sanitarios...</p>
           </div>
-        ) : treatments.length === 0 ? (
+        ) : filteredTreatments.length === 0 ? (
           <div className="table-empty">
             <Stethoscope size={56} strokeWidth={1} />
             <h3>Sin tratamientos veterinarios</h3>
-            <p>Registra la atención clínica o preventora de un animal para realizar seguimiento.</p>
+            <p>No hay registros sanitarios para el filtro seleccionado.</p>
           </div>
         ) : (
-          <>
-            {/* ── TABLA ESCRITORIO (>=768px) ── */}
-            <div className="table-wrapper hidden md:block">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Animal</th>
-                    <th>Diagnóstico</th>
-                    <th>Producto</th>
-                    <th>Dosis</th>
-                    <th>Vía adm.</th>
-                    <th>Apto Faeno</th>
-                    <th>Alerta Faeno</th>
-                    <th>Costo</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {treatments.map((t) => {
-                    const hoy = new Date().toISOString().split('T')[0];
-                    const esApto = t.fecha_apta_faeno ? t.fecha_apta_faeno <= hoy : true;
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Animal</th>
+                  <th>Diagnóstico</th>
+                  <th>Producto</th>
+                  <th>Dosis</th>
+                  <th>Apto Faeno</th>
+                  <th>Estado Sanitario</th>
+                  <th>Costo</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTreatments.map((t) => {
+                  const esApto = t.fecha_apta_faeno ? t.fecha_apta_faeno <= hoy : true;
+                  const enCuarentena = Boolean(t.cuarentena_activa);
 
-                    return (
-                      <tr key={t.id}>
-                        <td>{t.fecha}</td>
-                        <td><span className="code-chip">{t.animal_arete}</span></td>
-                        <td className="font-semibold">{t.diagnostico}</td>
-                        <td>{t.producto_nombre}</td>
-                        <td>{t.dosis}</td>
-                        <td>{t.via_administracion || '—'}</td>
-                        <td>{t.fecha_apta_faeno || 'Inmediato'}</td>
-                        <td>
+                  return (
+                    <tr key={t.id}>
+                      <td>{t.fecha}</td>
+                      <td><span className="code-chip">{t.animal_arete}</span></td>
+                      <td className="font-semibold">
+                        {t.diagnostico}
+                        {enCuarentena && (
+                          <span className="block text-[11px] font-bold text-orange-700 mt-0.5">
+                            Aislamiento hasta {t.fecha_fin_cuarentena || 'indefinido'}
+                          </span>
+                        )}
+                      </td>
+                      <td>{t.producto_nombre}</td>
+                      <td>{t.dosis}</td>
+                      <td>{t.fecha_apta_faeno || 'Inmediato'}</td>
+                      <td>
+                        <div className="flex flex-col gap-1 items-start">
                           {esApto ? (
                             <Badge label="Habilitado" color="green" />
                           ) : (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--color-danger)', fontWeight: 'bold', fontSize: '0.8rem' }}>
-                              <AlertTriangle size={14} />
-                              En Retiro
-                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700">
+                              <AlertTriangle size={13} /> En Retiro
+                            </span>
                           )}
-                        </td>
-                        <td className="font-semibold">{t.costo_treatment || t.costo_tratamiento} Bs</td>
-                        <td>
+                          {enCuarentena && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">
+                              <ShieldAlert size={11} /> En Cuarentena
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="font-semibold">{t.costo_treatment || t.costo_tratamiento} Bs</td>
+                      <td>
+                        <div className="flex items-center gap-1">
                           <button
+                            type="button"
+                            className="btn-action edit"
+                            onClick={() => handleToggleQuarantine(t)}
+                            title={enCuarentena ? 'Levantar cuarentena' : 'Poner en cuarentena (14 días)'}
+                          >
+                            {enCuarentena ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
+                          </button>
+                          <button
+                            type="button"
                             className="btn-action delete"
                             onClick={() => setConfirmDelete(t)}
                             title="Eliminar"
                           >
                             <Trash2 size={16} />
                           </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* ── VISTA DE TARJETAS MÓVILES (<768px) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {treatments.map((t) => {
-                const hoy = new Date().toISOString().split('T')[0];
-                const esApto = t.fecha_apta_faeno ? t.fecha_apta_faeno <= hoy : true;
-
-                return (
-                  <div key={t.id} className="mobile-data-card">
-                    <div className="mobile-card-header">
-                      <div className="flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center font-bold">
-                          🩺
-                        </span>
-                        <div>
-                          <span className="font-black text-emerald-950 text-sm block">
-                            Arete #{t.animal_arete}
-                          </span>
-                          <span className="text-[11px] text-gray-500">{t.fecha}</span>
                         </div>
-                      </div>
-
-                      {esApto ? (
-                        <Badge label="Apto Faena" color="green" />
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold animate-pulse">
-                          <AlertTriangle size={12} /> En Retiro
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mobile-card-metrics">
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Diagnóstico</span>
-                        <span className="mobile-metric-val font-semibold">{t.diagnostico || '—'}</span>
-                      </div>
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Producto</span>
-                        <span className="mobile-metric-val font-semibold">{t.producto_nombre || '—'}</span>
-                      </div>
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Dosis / Vía</span>
-                        <span className="mobile-metric-val text-xs text-gray-700">{t.dosis || '—'} ({t.via_administracion || 'IM'})</span>
-                      </div>
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Costo Tratamiento</span>
-                        <span className="mobile-metric-val text-emerald-900 font-extrabold">{t.costo_treatment || t.costo_tratamiento || 0} Bs</span>
-                      </div>
-                    </div>
-
-                    <div className="mobile-card-actions">
-                      <button
-                        className="btn-action delete"
-                        onClick={() => setConfirmDelete(t)}
-                        title="Eliminar registro"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
         <div className="table-footer">
-          {treatments.length} tratamientos administrados
+          {filteredTreatments.length} tratamientos mostrados
         </div>
       </div>
 

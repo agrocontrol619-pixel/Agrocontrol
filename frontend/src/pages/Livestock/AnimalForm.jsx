@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Check, X } from 'lucide-react';
 import { useLots } from '../../context/LotsContext';
+import SubmitButton from '../../components/SubmitButton';
 
 const DEFAULT_RAZAS = ['Nelore', 'Red Sindhi', 'Brahman', 'Angus', 'Gyr', 'Holstein'];
 
@@ -46,7 +47,7 @@ export default function AnimalForm({ initialData, onSave, onCancel }) {
   } : defaultForm);
 
   const [errors, setErrors] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
     const errs = {};
@@ -87,17 +88,20 @@ export default function AnimalForm({ initialData, onSave, onCancel }) {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    setSaving(true);
-    // Convertir campos vacíos de FK a null para DRF
-    const payload = {
-      ...form,
-      lote: form.lote || null,
-      edad_meses: parseInt(form.edad_meses, 10),
-      peso_entrada: parseFloat(form.peso_entrada),
-      precio_compra: parseFloat(form.precio_compra),
-    };
-    await onSave(payload);
-    setSaving(false);
+    setIsSubmitting(true);
+    try {
+      // Convertir campos vacíos de FK a null para DRF
+      const payload = {
+        ...form,
+        lote: form.lote || null,
+        edad_meses: parseInt(form.edad_meses, 10),
+        peso_entrada: parseFloat(form.peso_entrada),
+        precio_compra: parseFloat(form.precio_compra),
+      };
+      await onSave(payload);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -241,12 +245,15 @@ export default function AnimalForm({ initialData, onSave, onCancel }) {
       </div>
 
       <div className="form-actions flex flex-col-reverse sm:flex-row gap-2.5 pt-4">
-        <button type="button" className="btn btn-outline w-full sm:w-auto" onClick={onCancel}>
+        <button type="button" className="btn btn-outline w-full sm:w-auto" onClick={onCancel} disabled={isSubmitting}>
           Cancelar
         </button>
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={saving}>
-          {saving ? 'Guardando...' : (initialData ? 'Guardar cambios' : 'Registrar Animal')}
-        </button>
+        <SubmitButton
+          isSubmitting={isSubmitting}
+          label={initialData ? 'Guardar cambios' : 'Registrar Animal'}
+          loadingLabel="Guardando..."
+          className="btn btn-primary w-full sm:w-auto"
+        />
       </div>
     </form>
   );

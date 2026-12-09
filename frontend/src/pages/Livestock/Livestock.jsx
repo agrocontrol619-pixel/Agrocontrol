@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { Plus, Pencil, Trash2, Search, Beef, Eye, QrCode, Printer } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { animalsService, lotsService } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
 import PageHeader from '../../components/PageHeader';
+import ActionButton, { ActionButtonGroup } from '../../components/ActionButton';
 import AnimalForm from './AnimalForm';
 import '../Lots/Lots.css';
 
@@ -16,6 +18,7 @@ const estadoColor = {
 };
 
 export default function Livestock() {
+  const { isVeterinario } = useAuth();
   const [animals, setAnimals] = useState([]);
   const [lots, setLots] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -97,13 +100,15 @@ export default function Livestock() {
         title="Padrón de Ganado"
         subtitle="Registro individual, trazabilidad y control histórico de bovinos"
         action={
-          <button
-            id="btn-nuevo-animal"
-            className="btn btn-primary"
-            onClick={() => { setEditingAnimal(null); setShowModal(true); }}
-          >
-            <Plus size={18} /> Registrar Animal
-          </button>
+          !isVeterinario && (
+            <button
+              id="btn-nuevo-animal"
+              className="btn btn-primary"
+              onClick={() => { setEditingAnimal(null); setShowModal(true); }}
+            >
+              <Plus size={18} /> Registrar Animal
+            </button>
+          )
         }
       />
 
@@ -200,36 +205,36 @@ export default function Livestock() {
                         <Badge label={animal.estado} color={estadoColor[animal.estado] || 'gray'} />
                       </td>
                       <td>
-                        <div className="action-buttons">
-                          <Link
+                        <ActionButtonGroup>
+                          <ActionButton
+                            variant="view"
+                            tooltip="Ver"
                             to={`/animal/${animal.arete}`}
-                            className="btn-action view"
-                            title="Ver Expediente / Historial Completo"
-                          >
-                            <Eye size={16} />
-                          </Link>
-                          <button
-                            className="btn-action qr"
+                            icon={<Eye size={16} />}
+                          />
+                          <ActionButton
+                            variant="qr"
+                            tooltip="QR"
                             onClick={() => setQrAnimal(animal)}
-                            title="Ver Código QR"
-                          >
-                            <QrCode size={16} />
-                          </button>
-                          <button
-                            className="btn-action edit"
-                            onClick={() => handleEdit(animal)}
-                            title="Editar"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            className="btn-action delete"
-                            onClick={() => setConfirmDelete(animal)}
-                            title="Eliminar"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+                            icon={<QrCode size={16} />}
+                          />
+                          {!isVeterinario && (
+                            <>
+                              <ActionButton
+                                variant="edit"
+                                tooltip="Editar"
+                                onClick={() => handleEdit(animal)}
+                                icon={<Pencil size={15} />}
+                              />
+                              <ActionButton
+                                variant="delete"
+                                tooltip="Eliminar"
+                                onClick={() => setConfirmDelete(animal)}
+                                icon={<Trash2 size={15} />}
+                              />
+                            </>
+                          )}
+                        </ActionButtonGroup>
                       </td>
                     </tr>
                   ))}

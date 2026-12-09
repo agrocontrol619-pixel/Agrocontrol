@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
+import { MapPin, ChevronDown, ChevronUp } from 'lucide-react';
+import SubmitButton from '../../components/SubmitButton';
+import MapDrawer from '../../components/MapDrawer';
 
 const defaultForm = {
   codigo: '',
@@ -8,6 +11,8 @@ const defaultForm = {
   fecha_estimada_fin: '',
   estado: 'PLANIFICADO',
   observaciones: '',
+  polygon: null,
+  stocking_rate: 330,
 };
 
 export default function LotForm({ initialData, onSave, onCancel }) {
@@ -19,10 +24,14 @@ export default function LotForm({ initialData, onSave, onCancel }) {
     fecha_estimada_fin: initialData.fecha_estimada_fin || '',
     estado: initialData.estado || 'PLANIFICADO',
     observaciones: initialData.observaciones || '',
+    polygon: initialData.polygon || null,
+    stocking_rate: initialData.stocking_rate ?? 330,
   } : defaultForm);
 
+  const [showMapSection, setShowMapSection] = useState(false);
+  const [mapAreaHa, setMapAreaHa] = useState(initialData?.area_hectares || 0);
   const [errors, setErrors] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
     const errs = {};
@@ -40,13 +49,25 @@ export default function LotForm({ initialData, onSave, onCancel }) {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
+  const handleMapChange = useCallback(({ polygon, stocking_rate, area_hectares }) => {
+    setForm((prev) => ({
+      ...prev,
+      polygon,
+      stocking_rate: stocking_rate ?? 330,
+    }));
+    setMapAreaHa(area_hectares || 0);
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    setSaving(true);
-    await onSave(form);
-    setSaving(false);
+    setIsSubmitting(true);
+    try {
+      await onSave(form);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -94,14 +115,64 @@ export default function LotForm({ initialData, onSave, onCancel }) {
 
       <div className="form-group">
         <label>Observaciones</label>
-        <textarea name="observaciones" rows={3} value={form.observaciones} onChange={handleChange} placeholder="Notas adicionales..." />
+        <textarea name="observaciones" rows={2} value={form.observaciones} onChange={handleChange} placeholder="Notas adicionales..." />
+      </div>
+
+      {/* Geolocalización Opcional */}
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', background: '#f8fafc' }}>
+        <button
+          type="button"
+          onClick={() => setShowMapSection((v) => !v)}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
+            color: '#0f172a',
+            fontWeight: 600,
+            fontSize: '0.9rem',
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapPin size={16} color="#059669" />
+            Geolocalización del Potrero (Opcional)
+            {form.polygon && (
+              <span style={{ fontSize: '0.75rem', color: '#047857', background: '#ecfdf5', padding: '2px 8px', borderRadius: '999px', border: '1px solid #a7f3d0' }}>
+                {mapAreaHa > 0 ? `${mapAreaHa} ha dibujadas` : 'Terreno marcado'}
+              </span>
+            )}
+          </span>
+          {showMapSection ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+
+        {showMapSection && (
+          <div style={{ marginTop: '12px' }}>
+            <p style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '10px' }}>
+              Puedes dibujar el terreno ahora (330 cabezas/ha por defecto) o dejarlo en blanco y dibujarlo después en el detalle del lote.
+            </p>
+            <MapDrawer
+              initialPolygon={form.polygon}
+              initialStockingRate={form.stocking_rate}
+              hideSaveButton
+              onChange={handleMapChange}
+              height="320px"
+            />
+          </div>
+        )}
       </div>
 
       <div className="form-actions">
-        <button type="button" className="btn btn-outline" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? 'Guardando...' : (initialData ? 'Guardar cambios' : 'Crear Lote')}
-        </button>
+        <button type="button" className="btn btn-outline" onClick={onCancel} disabled={isSubmitting}>Cancelar</button>
+        <SubmitButton
+          isSubmitting={isSubmitting}
+          label={initialData ? 'Guardar cambios' : 'Crear Lote'}
+          loadingLabel="Guardando..."
+          className="btn btn-primary"
+        />
       </div>
     </form>
   );

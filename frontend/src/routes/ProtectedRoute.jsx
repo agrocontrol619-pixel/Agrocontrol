@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
  * @param {Array<string>} allowedRoles - Roles autorizados (ej: ['ADMIN', 'COMERCIALIZADOR']). Si se omite, solo requiere estar autenticado.
  */
 export function ProtectedRoute({ children, allowedRoles }) {
-  const { user, isAuthenticated, loading, isComercializador } = useAuth();
+  const { user, isAuthenticated, loading, isComercializador, isVeterinario } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -25,7 +25,7 @@ export function ProtectedRoute({ children, allowedRoles }) {
   if (allowedRoles && allowedRoles.length > 0) {
     const currentRole = String(user?.role || '').trim().toUpperCase();
     const normalizedAllowed = allowedRoles.map(r => String(r).trim().toUpperCase());
-    
+
     // Normalizar equivalencias como ADMIN / ADMINISTRADOR
     const isAllowed = normalizedAllowed.some(r => {
       if (r === 'ADMIN' && (currentRole === 'ADMIN' || currentRole === 'ADMINISTRADOR')) return true;
@@ -35,7 +35,11 @@ export function ProtectedRoute({ children, allowedRoles }) {
 
     if (!isAllowed) {
       // Redirigir a la vista principal según el rol
-      const target = isComercializador ? '/dashboard-comercial' : '/dashboard';
+      const target = isComercializador
+        ? '/dashboard-comercial'
+        : isVeterinario
+          ? '/dashboard-veterinario'
+          : '/dashboard';
       return <Navigate to={target} state={{ accessDenied: true, from: location.pathname }} replace />;
     }
   }

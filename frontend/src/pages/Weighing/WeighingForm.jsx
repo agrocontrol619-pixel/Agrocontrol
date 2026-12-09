@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { animalsService } from '../../services/api';
+import SubmitButton from '../../components/SubmitButton';
 
 export default function WeighingForm({ onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -90,10 +91,13 @@ export default function WeighingForm({ onSave, onCancel }) {
       </div>
 
       <div className="form-actions">
-        <button type="button" className="btn btn-outline" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? 'Guardando...' : 'Registrar'}
-        </button>
+        <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>Cancelar</button>
+        <SubmitButton
+          isSubmitting={saving}
+          label="Guardar Pesaje"
+          loadingLabel="Guardando..."
+          className="btn btn-primary"
+        />
       </div>
     </form>
   );

@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.db import transaction
 
 from users.models import User, Role
-from lots.models import Lot
+from lots.models import Lot, Farm
 from livestock.models import Animal, CattleOffer
 from weighing.models import Weighing
 from feeding.models import Diet, FeedingRecord
@@ -61,6 +61,10 @@ class Command(BaseCommand):
             name='Comercializador',
             defaults={'description': 'Gestión de ofertas propias y Marketplace ganadero'}
         )
+        rol_ganadero, _ = Role.objects.get_or_create(
+            name='Ganadero',
+            defaults={'description': 'Productor / Cliente con acceso aislado a su propia finca'}
+        )
 
         users_spec = [
             ('admin', 'admin123', 'Administrador', 'General', rol_admin, True, True),
@@ -68,6 +72,7 @@ class Command(BaseCommand):
             ('veterinario', 'vet123', 'Dr. Carlos', 'Méndez', rol_vet, False, False),
             ('comercial123', 'comercial123', 'Juan', 'Justiniano', rol_comercial, False, False),
             ('comercializador', 'comercial123', 'María', 'Vaca', rol_comercial, False, False),
+            ('ganadero', 'ganadero123', 'Roberto', 'Saucedo', rol_ganadero, False, False),
         ]
 
         created_users = {}
@@ -238,23 +243,37 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("✓ 10 Registros de Alimentación generados."))
 
-        # ── 6. 5 REGISTROS DE SANIDAD ────────────────────────────────────────
+        # ── 6. 5 REGISTROS DE SANIDAD + INVENTARIO MÉDICO ────────────────────
         vet_products_spec = [
-            ('Ivermectina 3.15% L.A.', 'Ivermectina', 35, 85.00),
-            ('Vacuna Fiebre Aftosa', 'Virus inactivado', 0, 18.00),
-            ('Oxitetraciclina 200 L.A.', 'Oxitetraciclina', 28, 65.00),
-            ('Complejo Vitamínico ADE + B12', 'Vitaminas A, D3, E, B12', 0, 42.00),
+            ('Ivermectina 3.15% L.A.', 'Ivermectina', 35, 85.00, 180, 40, 250, 'ml', '1 ml / 50 kg', 240),
+            ('Vacuna Fiebre Aftosa', 'Virus inactivado', 0, 18.00, 18, 30, 200, 'dosis', '2 ml / animal', 150),
+            ('Oxitetraciclina 200 L.A.', 'Oxitetraciclina', 28, 65.00, 95, 25, 150, 'ml', '10 ml / 100 kg', 300),
+            ('Complejo Vitamínico ADE + B12', 'Vitaminas A, D3, E, B12', 0, 42.00, 12, 20, 120, 'ml', '5 ml / animal', 180),
         ]
         vet_products = []
-        for p_name, p_act, p_ret, p_cost in vet_products_spec:
-            prod, _ = VeterinaryProduct.objects.get_or_create(
+        for p_name, p_act, p_ret, p_cost, s_act, s_min, s_max, unit, dosis_anim, exp_days in vet_products_spec:
+            prod, created = VeterinaryProduct.objects.get_or_create(
                 nombre=p_name,
                 defaults={
                     'principio_activo': p_act,
                     'dias_retiro': p_ret,
                     'costo_unitario': Decimal(str(p_cost)),
+                    'stock_actual': Decimal(str(s_act)),
+                    'stock_minimo': Decimal(str(s_min)),
+                    'stock_maximo': Decimal(str(s_max)),
+                    'unidad': unit,
+                    'dosis_por_animal': dosis_anim,
+                    'fecha_vencimiento': today + timedelta(days=exp_days),
                 }
             )
+            if not created:
+                prod.stock_actual = Decimal(str(s_act))
+                prod.stock_minimo = Decimal(str(s_min))
+                prod.stock_maximo = Decimal(str(s_max))
+                prod.unidad = unit
+                prod.dosis_por_animal = dosis_anim
+                prod.fecha_vencimiento = today + timedelta(days=exp_days)
+                prod.save()
             vet_products.append(prod)
 
         treatments_spec = [
@@ -372,4 +391,51 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(self.style.SUCCESS("✓ 4 Ofertas de Ganado para comercial123 + Marketplace poblado."))
+
+        # ── 9. FINCA Y DATOS PROPIOS PARA USUARIO GANADERO ───────────────────
+        ganadero_user = created_users['ganadero']
+        farm_ganadero, _ = Farm.objects.get_or_create(
+            owner=ganadero_user,
+            defaults={'nombre': 'Estancia El Dorado', 'ubicacion': 'Montero, Santa Cruz'}
+        )
+        lot_ganadero, _ = Lot.objects.get_or_create(
+            codigo='LOTE-G01',
+            defaults={
+                'nombre': 'Potrero Norte - El Dorado',
+                'corral': 'Corral G1',
+                'fecha_inicio': today - timedelta(days=45),
+                'fecha_estimada_fin': today + timedelta(days=45),
+                'estado': 'ACTIVO',
+                'observaciones': 'Lote privado de Estancia El Dorado',
+                'farm': farm_ganadero,
+                'owner': ganadero_user,
+            }
+        )
+        for idx_g in range(1, 6):
+            arete_g = f"G-{idx_g:03d}"
+            peso_g = round(random.uniform(270.0, 315.0), 1)
+            animal_g, _ = Animal.objects.get_or_create(
+                arete=arete_g,
+                defaults={
+                    'raza': 'Nelore',
+                    'edad_meses': 19,
+                    'peso_entrada': Decimal(str(peso_g)),
+                    'fecha_entrada': today - timedelta(days=45),
+                    'origen': 'Estancia El Dorado',
+                    'precio_compra': Decimal('4650.00'),
+                    'moneda': 'Bs',
+                    'estado': 'ACTIVO',
+                    'foto_url': CATTLE_PHOTO_URLS[idx_g % len(CATTLE_PHOTO_URLS)],
+                    'lote': lot_ganadero,
+                    'owner': ganadero_user,
+                }
+            )
+            if animal_g.pesajes.count() == 0:
+                Weighing.objects.create(
+                    animal=animal_g,
+                    fecha=today - timedelta(days=15),
+                    peso_actual=Decimal(str(round(peso_g + 34.5, 2))),
+                    meta_gmd=Decimal('1.100'),
+                )
+        self.stdout.write(self.style.SUCCESS("✓ Usuario Ganadero (ganadero / ganadero123) con finca y lote propio listo."))
         self.stdout.write(self.style.SUCCESS("🎉 ¡Base de datos sembrada exitosamente!"))

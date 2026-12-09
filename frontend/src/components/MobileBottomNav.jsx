@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Beef, Layers, Scale, Salad,
   Stethoscope, DollarSign, FileText, Settings, LogOut,
-  ScanLine, Menu, X, ChevronRight, ShoppingBag, Tag, Store
+  ScanLine, Menu, X, ChevronRight, ShoppingBag, Tag, Store, Pill
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import './MobileBottomNav.css';
@@ -23,7 +23,7 @@ const allModules = [
 
 export default function MobileBottomNav({ onOpenScanner }) {
   const [showDrawer, setShowDrawer] = useState(false);
-  const { user, logout, isComercializador } = useAuth();
+  const { user, logout, isComercializador, isVeterinario } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -37,6 +37,53 @@ export default function MobileBottomNav({ onOpenScanner }) {
     setShowDrawer(false);
     navigate(path);
   };
+
+  // Barra móvil simplificada para Veterinario
+  if (isVeterinario) {
+    return (
+      <nav className="mobile-bottom-nav">
+        <NavLink
+          to="/dashboard-veterinario"
+          className={({ isActive }) => `mobile-nav-btn ${isActive ? 'active' : ''}`}
+        >
+          <div className="mobile-nav-icon-wrap">
+            <LayoutDashboard size={20} />
+          </div>
+          <span>Médico</span>
+        </NavLink>
+
+        <NavLink
+          to="/livestock"
+          className={({ isActive }) => `mobile-nav-btn ${isActive ? 'active' : ''}`}
+        >
+          <div className="mobile-nav-icon-wrap">
+            <Beef size={20} />
+          </div>
+          <span>Ganado</span>
+        </NavLink>
+
+        <NavLink
+          to="/veterinary"
+          className={({ isActive }) => `mobile-nav-btn ${isActive ? 'active' : ''}`}
+        >
+          <div className="mobile-nav-icon-wrap">
+            <Stethoscope size={20} />
+          </div>
+          <span>Sanidad</span>
+        </NavLink>
+
+        <NavLink
+          to="/inventario-medico"
+          className={({ isActive }) => `mobile-nav-btn ${isActive ? 'active' : ''}`}
+        >
+          <div className="mobile-nav-icon-wrap">
+            <Pill size={20} />
+          </div>
+          <span>Fármacos</span>
+        </NavLink>
+      </nav>
+    );
+  }
 
   // Barra móvil simplificada para Comercializador
   if (isComercializador) {

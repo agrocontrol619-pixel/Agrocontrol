@@ -80,6 +80,7 @@ export function AuthProvider({ children }) {
   const isAdmin = roleName === 'ADMIN' || roleName === 'ADMINISTRADOR';
   const isComercializador = roleName === 'COMERCIALIZADOR' || roleName === 'COMERCIAL';
   const isGanadero = roleName === 'GANADERO' || roleName === 'CLIENTE';
+  const isVeterinario = roleName === 'VETERINARIO';
 
   return (
     <AuthContext.Provider
@@ -89,6 +90,7 @@ export function AuthProvider({ children }) {
         isAdmin,
         isComercializador,
         isGanadero,
+        isVeterinario,
         login,
         register,
         logout,

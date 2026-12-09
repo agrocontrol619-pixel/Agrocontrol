@@ -1,7 +1,9 @@
 import axios from 'axios';
 
-// Consumir URL del backend dinámicamente desde variables de entorno (ngrok o local)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+// Consumir URL del backend dinámicamente (en producción usa /api del mismo origen)
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:8000/api');
 
 const api = axios.create({
   baseURL: API_URL,
@@ -74,6 +76,7 @@ export const lotsService = {
   getWeighingDetail: (id) => api.get(`/lots/${id}/weighing_detail/`),
   create: (data) => api.post('/lots/', data),
   update: (id, data) => api.put(`/lots/${id}/`, data),
+  patch: (id, data) => api.patch(`/lots/${id}/`, data),
   remove: (id) => api.delete(`/lots/${id}/`),
 };
 
@@ -111,10 +114,19 @@ export const feedingService = {
 export const veterinaryService = {
   getProducts: () => api.get('/vet-products/'),
   createProduct: (data) => api.post('/vet-products/', data),
+  updateProduct: (id, data) => api.patch(`/vet-products/${id}/`, data),
+  removeProduct: (id) => api.delete(`/vet-products/${id}/`),
   getTreatments: (params) => api.get('/treatments/', { params }),
   createTreatment: (data) => api.post('/treatments/', data),
-  updateTreatment: (id, data) => api.put(`/treatments/${id}/`, data),
+  updateTreatment: (id, data) => api.patch(`/treatments/${id}/`, data),
   removeTreatment: (id) => api.delete(`/treatments/${id}/`),
+  getQuarantineSummary: () => api.get('/treatments/quarantine-summary/'),
+  quarantineOutbreak: (data) => api.post('/treatments/quarantine-outbreak/', data),
+};
+
+// Notifications
+export const notificationsService = {
+  getAll: () => api.get('/notifications/'),
 };
 
 // Costs

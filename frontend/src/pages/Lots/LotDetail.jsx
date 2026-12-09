@@ -3,9 +3,10 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Layers, Beef, Scale, TrendingUp, DollarSign,
   Calendar, CheckCircle2, AlertCircle, RefreshCw, ArrowUpRight,
-  ChevronDown, Check, UserCheck, ShieldAlert
+  ChevronDown, Check, UserCheck, ShieldAlert, MapPin, X
 } from 'lucide-react';
 import { lotsService, animalsService } from '../../services/api';
+import MapDrawer from '../../components/MapDrawer';
 
 export default function LotDetail() {
   const { id } = useParams();
@@ -16,6 +17,7 @@ export default function LotDetail() {
   const [error, setError] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [showMapModal, setShowMapModal] = useState(false);
 
   const fetchLotStats = async () => {
     setLoading(true);
@@ -56,6 +58,19 @@ export default function LotDetail() {
       alert('Error al actualizar el estado del animal.');
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleSaveGeofence = async ({ polygon, stocking_rate }) => {
+    try {
+      await lotsService.patch(id, { polygon, stocking_rate });
+      setShowMapModal(false);
+      setToastMsg('Mapa del potrero y capacidad actualizados');
+      setTimeout(() => setToastMsg(null), 3000);
+      await fetchLotStats();
+    } catch (err) {
+      console.error('Error guardando polígono:', err);
+      alert('No se pudo guardar el terreno del lote.');
     }
   };
 
@@ -227,6 +242,130 @@ export default function LotDetail() {
           </div>
         </div>
       </div>
+
+      {/* ── B2. MAPA SATELITAL DEL POTRERO Y CAPACIDAD DE CARGA ── */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight flex items-center gap-2 m-0">
+              <MapPin size={17} className="text-emerald-600" />
+              Geolocalización y Capacidad del Potrero
+            </h2>
+            <p className="text-xs text-slate-500 m-0 mt-0.5">
+              Área: <strong>{lote.area_hectares ?? 0} ha</strong> · Tasa de carga: <strong>{lote.stocking_rate ?? 330} cab/ha</strong> · Capacidad estimada: <strong className="text-emerald-700">{Math.round(lote.cattle_capacity ?? 0)} cabezas</strong>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowMapModal(true)}
+            className="btn btn-primary text-xs py-2 px-4 w-full sm:w-auto"
+          >
+            <MapPin size={15} />
+            <span>{lote.polygon ? 'Editar Mapa del Potrero' : 'Dibujar Potrero en Mapa'}</span>
+          </button>
+        </div>
+
+        {lote.polygon ? (
+          <div className="space-y-3">
+            <MapDrawer
+              key={JSON.stringify(lote.polygon)}
+              readOnly
+              initialPolygon={lote.polygon}
+              initialStockingRate={lote.stocking_rate}
+              height="260px"
+            />
+
+            {lote.design_recommendations && lote.design_recommendations.corrales_recomendados > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    División en Corrales (50–100 cab)
+                  </span>
+                  <span className="block text-sm font-bold text-slate-900 mt-0.5">
+                    {lote.design_recommendations.corrales_recomendados}{' '}
+                    {lote.design_recommendations.corrales_recomendados === 1 ? 'corral' : 'corrales'} (~{lote.design_recommendations.cabezas_por_corral} cab/corral)
+                  </span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5">
+                    Agrupar por peso y tamaño similar para evitar peleas
+                  </span>
+                </div>
+
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Frente de Comedero (40–50 cm/cab)
+                  </span>
+                  <span className="block text-sm font-bold text-slate-900 mt-0.5">
+                    {lote.design_recommendations.comedero_min_m} – {lote.design_recommendations.comedero_max_m} m lineales
+                  </span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5">
+                    Permite alimentación simultánea sin competencia
+                  </span>
+                </div>
+
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Bebederos (5–8 cm/cab)
+                  </span>
+                  <span className="block text-sm font-bold text-slate-900 mt-0.5">
+                    {lote.design_recommendations.bebedero_min_m} – {lote.design_recommendations.bebedero_max_m} m lineales
+                  </span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5">
+                    Agua limpia y fresca disponible las 24 horas
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {lote.cattle_capacity > 0 && stats.vivos > lote.cattle_capacity && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2.5 text-xs text-amber-900">
+                <AlertCircle size={16} className="text-amber-600 shrink-0" />
+                <span>
+                  <strong>Alerta de sobrecarga:</strong> Este lote tiene <strong>{stats.vivos}</strong> animales vivos y su capacidad estimada es de <strong>{Math.round(lote.cattle_capacity)}</strong> cabezas. Considera dividir en corrales o ajustar la tasa de carga.
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-2">
+            <MapPin size={28} className="mx-auto text-slate-400" />
+            <p className="text-xs text-slate-500 m-0">
+              Este lote aún no tiene un polígono trazado sobre el mapa satelital.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Modal Editor de Mapa Satelital */}
+      {showMapModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl p-4 sm:p-6 space-y-4 shadow-2xl max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="font-sans text-lg font-bold text-slate-900 m-0">
+                  Delimitar Potrero — {lote.nombre}
+                </h3>
+                <p className="text-xs text-slate-500 m-0">
+                  Marca los vértices del terreno en el mapa satelital para calcular hectáreas y capacidad.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMapModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <MapDrawer
+              initialPolygon={lote.polygon}
+              initialStockingRate={lote.stocking_rate}
+              onSave={handleSaveGeofence}
+              height="440px"
+            />
+          </div>
+        </div>
+      )}
 
       {/* ── C. LISTA DE ANIMALES DEL LOTE ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 flex flex-col">

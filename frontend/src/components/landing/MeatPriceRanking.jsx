@@ -194,12 +194,6 @@ export default function MeatPriceRanking() {
           <div className="table-container-card glass-card">
             <div className="table-header-flex">
               <h3 className="chart-card-title">Detalle por Departamento</h3>
-              <button
-                className="btn btn-sm btn-outline-emerald"
-                onClick={() => setUserContributionModal(true)}
-              >
-                <PlusCircle size={15} /> Aportar precio de mi zona
-              </button>
             </div>
 
             <div className="table-scroll">
@@ -239,14 +233,6 @@ export default function MeatPriceRanking() {
               </table>
             </div>
           </div>
-        </div>
-
-        {/* Footnote Disclaimer */}
-        <div className="ranking-disclaimer">
-          <AlertCircle size={16} />
-          <p>
-            <strong>Nota de referencia:</strong> Precios promedio del <strong>Peso Vivo (Ganado en Pie)</strong> y canal registrados por ganaderos y remitentes en ferias y confinamientos en Bolivia.
-          </p>
         </div>
       </div>
 

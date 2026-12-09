@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
+import SubmitButton from '../../components/SubmitButton';
 import login1 from '../../assets/login-1.jpg';
 import login2 from '../../assets/login-2.jpg';
 import login3 from '../../assets/login-3.jpg';
@@ -184,14 +185,12 @@ export default function Register() {
 
             {error && <div className="login-error">{error}</div>}
 
-            <button
-              type="submit"
-              className="w-full py-3 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
-              disabled={loading}
-            >
-              {loading ? <span className="btn-spinner" /> : ''}
-              {loading ? 'Creando cuenta...' : 'Crear Cuenta'}
-            </button>
+            <SubmitButton
+              isSubmitting={loading}
+              label="Crear Cuenta"
+              loadingLabel="Creando cuenta..."
+              className="w-full py-3 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 mt-2"
+            />
           </form>
 
           <div className="mt-5 text-center space-y-2">

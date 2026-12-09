@@ -86,6 +86,10 @@ class DashboardStatsView(APIView):
         sanitary_alerts = treatments_in_withdrawal.count()
         animals_in_withdrawal = treatments_in_withdrawal.values('animal').distinct().count()
 
+        # 6. Capacidad Total Instalada (suma de capacidades de los lotes)
+        all_lots_qs = Lot.objects.filter(owner=user) if ganadero else Lot.objects.all()
+        total_cattle_capacity = round(sum(l.get_cattle_capacity() for l in all_lots_qs), 2)
+
         return Response({
             'total_animals': total_animals,
             'total_lots': total_lots,
@@ -95,6 +99,7 @@ class DashboardStatsView(APIView):
             'total_costs': round(float(total_costs), 2),
             'sanitary_alerts': sanitary_alerts,
             'animals_in_withdrawal': animals_in_withdrawal,
+            'total_cattle_capacity': total_cattle_capacity,
         })
 
 dashboard_stats = DashboardStatsView.as_view()

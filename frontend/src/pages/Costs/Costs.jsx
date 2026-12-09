@@ -250,6 +250,10 @@ export default function Costs() {
         title="Registrar Costo Operativo"
       >
         <CostForm
+          initialCategories={categories}
+          initialLots={lots}
+          initialAnimals={animals}
+          onCategoryCreated={(newCat) => setCategories((prev) => [...prev, newCat])}
           onSave={handleSave}
           onCancel={() => setShowModal(false)}
         />

@@ -2,7 +2,14 @@ import { useState, useEffect } from 'react';
 import { Plus, Check, X } from 'lucide-react';
 import { costsService, lotsService, animalsService } from '../../services/api';
 
-export default function CostForm({ onSave, onCancel }) {
+export default function CostForm({
+  initialCategories = [],
+  initialLots = [],
+  initialAnimals = [],
+  onCategoryCreated,
+  onSave,
+  onCancel,
+}) {
   const [form, setForm] = useState({
     categoria: '',
     monto: '',
@@ -13,9 +20,13 @@ export default function CostForm({ onSave, onCancel }) {
     animal: '',
   });
 
-  const [categories, setCategories] = useState([]);
-  const [lots, setLots] = useState([]);
-  const [animals, setAnimals] = useState([]);
+  const [categories, setCategories] = useState(initialCategories);
+  const [lots, setLots] = useState(
+    initialLots.filter((l) => l.estado === 'ACTIVO')
+  );
+  const [animals, setAnimals] = useState(
+    initialAnimals.filter((a) => a.estado === 'ACTIVO' || a.status === 'ALIVE')
+  );
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -25,17 +36,20 @@ export default function CostForm({ onSave, onCancel }) {
   const [creatingCat, setCreatingCat] = useState(false);
 
   const loadFormData = async () => {
-    try {
-      const [catsRes, lotsRes, animalsRes] = await Promise.all([
-        costsService.getCategories(),
-        lotsService.getAll({ estado: 'ACTIVO' }),
-        animalsService.getAll({ estado: 'ACTIVO' }),
-      ]);
-      setCategories(catsRes.data || []);
-      setLots(lotsRes.data || []);
-      setAnimals(animalsRes.data || []);
-    } catch (err) {
-      console.error('Error al cargar datos del formulario de costos', err);
+    const results = await Promise.allSettled([
+      costsService.getCategories(),
+      lotsService.getAll({ estado: 'ACTIVO' }),
+      animalsService.getAll({ estado: 'ACTIVO' }),
+    ]);
+
+    if (results[0].status === 'fulfilled' && Array.isArray(results[0].value.data)) {
+      setCategories(results[0].value.data);
+    }
+    if (results[1].status === 'fulfilled' && Array.isArray(results[1].value.data)) {
+      setLots(results[1].value.data);
+    }
+    if (results[2].status === 'fulfilled' && Array.isArray(results[2].value.data)) {
+      setAnimals(results[2].value.data);
     }
   };
 
@@ -50,6 +64,7 @@ export default function CostForm({ onSave, onCancel }) {
       const res = await costsService.createCategory({ nombre: newCatName.trim() });
       const created = res.data;
       setCategories((prev) => [...prev, created]);
+      onCategoryCreated?.(created);
       setForm((prev) => ({ ...prev, categoria: created.id }));
       setNewCatName('');
       setShowNewCatInput(false);

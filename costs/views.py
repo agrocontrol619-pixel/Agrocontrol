@@ -6,7 +6,7 @@ from .models import CostCategory, CostRecord
 from .serializers import CostCategorySerializer, CostRecordSerializer
 
 class CostCategoryViewSet(viewsets.ModelViewSet):
-    queryset = CostCategory.objects.all()
+    queryset = CostCategory.objects.all().order_by('nombre')
     serializer_class = CostCategorySerializer
     permission_classes = [IsAuthenticated, IsProductionStaff]
 

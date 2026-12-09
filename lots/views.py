@@ -113,6 +113,11 @@ class LotViewSet(viewsets.ModelViewSet):
                 'estado': lot.estado,
                 'corral': lot.corral,
                 'observaciones': lot.observaciones,
+                'polygon': lot.polygon,
+                'stocking_rate': float(lot.stocking_rate or 1.5),
+                'area_hectares': lot.get_area_hectares(),
+                'cattle_capacity': lot.get_cattle_capacity(),
+                'design_recommendations': lot.get_design_recommendations(),
             },
             'stats': {
                 'total_animales': total_animales,

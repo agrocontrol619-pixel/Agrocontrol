@@ -13,6 +13,8 @@ export default function TreatmentForm({ onSave, onCancel }) {
     via_administracion: 'Intramuscular',
     costo_tratamiento: '',
     observaciones: '',
+    en_cuarentena: false,
+    dias_cuarentena: 14,
   });
 
   const [animals, setAnimals] = useState([]);
@@ -114,9 +116,18 @@ export default function TreatmentForm({ onSave, onCancel }) {
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setSaving(true);
+    let fechaFinCuarentena = null;
+    if (form.en_cuarentena) {
+      const base = new Date(form.fecha + 'T00:00:00');
+      const dias = Math.max(1, parseInt(form.dias_cuarentena, 10) || 14);
+      base.setDate(base.getDate() + dias);
+      fechaFinCuarentena = base.toISOString().split('T')[0];
+    }
+    const { dias_cuarentena, ...restForm } = form;
     await onSave({
-      ...form,
+      ...restForm,
       costo_tratamiento: parseFloat(form.costo_tratamiento),
+      fecha_fin_cuarentena: fechaFinCuarentena,
     });
     setSaving(false);
   };
@@ -269,6 +280,45 @@ export default function TreatmentForm({ onSave, onCancel }) {
           <label>Notas / Observaciones</label>
           <input name="observaciones" value={form.observaciones} onChange={handleChange} placeholder="Evolución clínica o aislamiento..." />
         </div>
+      </div>
+
+      {/* Opción de Cuarentena */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
+          padding: '10px 12px',
+          borderRadius: '10px',
+          border: form.en_cuarentena ? '1px solid #fdba74' : '1px solid #e2e8f0',
+          background: form.en_cuarentena ? '#fff7ed' : '#f8fafc',
+        }}
+      >
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: '#0f172a' }}>
+          <input
+            type="checkbox"
+            checked={form.en_cuarentena}
+            onChange={(e) => setForm((prev) => ({ ...prev, en_cuarentena: e.target.checked }))}
+            style={{ width: '16px', height: '16px', accentColor: '#ea580c' }}
+          />
+          Aislar en Cuarentena (síntomas contagiosos / brote)
+        </label>
+
+        {form.en_cuarentena && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 600, color: '#c2410c' }}>
+            <span>Días:</span>
+            <input
+              type="number"
+              min="1"
+              max="90"
+              value={form.dias_cuarentena}
+              onChange={(e) => setForm((prev) => ({ ...prev, dias_cuarentena: e.target.value }))}
+              style={{ width: '64px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #fdba74', background: '#ffffff' }}
+            />
+          </div>
+        )}
       </div>
 
       <div className="form-actions">

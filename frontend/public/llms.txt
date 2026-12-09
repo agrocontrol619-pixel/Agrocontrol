@@ -1,0 +1,9 @@
+# AgroControl
+
+> Sistema de Gestión de Engorde Bovino (+Peso / AgroControl). Plataforma web para el control de lotes, potreros georreferenciados, pesajes, alimentación, sanidad, costos y rentabilidad ganadera.
+
+## Módulos Principales
+
+- [Inicio de Sesión](/login): Acceso al sistema por roles (Administrador, Operario de Campo, Nutricionista, Veterinario, Comprador/Cliente).
+- [Dashboard](/): Resumen general de inventario, capacidad instalada y métricas operativas.
+- [Lotes y Potreros](/lots): Gestión de lotes de engorde y delimitación geoespacial en mapa satelital.

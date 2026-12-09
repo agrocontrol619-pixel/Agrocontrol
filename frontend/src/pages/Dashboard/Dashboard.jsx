@@ -73,6 +73,7 @@ export default function Dashboard() {
         { icon: <DollarSign size={24} />,    label: "Costo Acumulado (Bs)",    value: parseInt(stats.total_costs || 0).toLocaleString(),          color: "orange" },
         { icon: <AlertTriangle size={24} />, label: "Alertas Sanitarias",      value: stats.sanitary_alerts ?? 0,                                 color: "red"    },
         { icon: <Stethoscope size={24} />,   label: "Animales en Retiro",      value: stats.animals_in_withdrawal ?? 0,                           color: "rose"   },
+        { icon: <Layers size={24} />,        label: "Capacidad Total Instalada", value: stats.total_cattle_capacity > 0 ? `${Math.round(stats.total_cattle_capacity)} cab` : "0 cab", color: "green" },
       ]);
 
       // ── Gráfico 1: Evolución de peso ──────────────────────────────────────

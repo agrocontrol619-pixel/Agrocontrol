@@ -21,7 +21,8 @@ import {
   X,
   AlertTriangle,
   Loader2,
-  Sparkles
+  Sparkles,
+  Eye
 } from 'lucide-react';
 
 const DEPARTAMENTOS = [
@@ -46,6 +47,7 @@ export default function CattleOffers() {
   const [updatingId, setUpdatingId] = useState(null);
   const [creatingUserId, setCreatingUserId] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
+  const [selectedOfferDetail, setSelectedOfferDetail] = useState(null);
 
   // Estado para el modal de usuario creado exitosamente
   const [createdUserModal, setCreatedUserModal] = useState(null);
@@ -307,8 +309,8 @@ export default function CattleOffers() {
         </div>
       ) : (
         <>
-          {/* ── VISTA DESKTOP: TABLA ── */}
-          <div className="hidden lg:block bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          {/* ── TABLA PRINCIPAL DE OFERTAS ── */}
+          <div className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-900">
@@ -317,10 +319,10 @@ export default function CattleOffers() {
                   <th className="py-3.5 px-4">Lote & Peso</th>
                   <th className="py-3.5 px-4">Foto</th>
                   <th className="py-3.5 px-4">Estado</th>
-                  <th className="py-3.5 px-4 text-right">Acciones de Aprobación</th>
+                  <th className="py-3.5 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#b1dbb8]/40 text-sm">
+              <tbody className="divide-y divide-slate-100 text-sm">
                 {offers.map((offer) => {
                   const waDigits = cleanPhoneForWhatsApp(offer.telefono);
                   const waText = encodeURIComponent(
@@ -333,22 +335,22 @@ export default function CattleOffers() {
                   return (
                     <tr key={offer.id} className="hover:bg-slate-50 transition-colors">
                       {/* Ganadero */}
-                      <td className="py-4 px-4">
-                        <div className="font-medium text-slate-900">{offer.nombre}</div>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-slate-900">{offer.nombre}</div>
                         <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
                           <Phone size={12} /> {offer.telefono}
                         </div>
                       </td>
 
                       {/* Ubicación */}
-                      <td className="py-4 px-4 text-slate-900">
+                      <td className="py-3.5 px-4 text-slate-900">
                         <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-900">
                           <MapPin size={12} /> {offer.departamento}
                         </span>
                       </td>
 
                       {/* Lote */}
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         <div className="font-medium text-slate-900">{offer.cantidad_cabezas} cabezas</div>
                         <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
                           <span>{offer.peso_promedio} kg prom.</span>
@@ -358,7 +360,7 @@ export default function CattleOffers() {
                       </td>
 
                       {/* Foto */}
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         {offer.foto ? (
                           <button
                             type="button"
@@ -375,19 +377,38 @@ export default function CattleOffers() {
                             </div>
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-500/60 italic">Sin foto</span>
+                          <span className="text-xs text-slate-400 italic">Sin foto</span>
                         )}
                       </td>
 
-                      {/* Estado */}
-                      <td className="py-4 px-4">
-                        {getStatusBadge(offer.estado)}
+                      {/* Estado (selector único, sin repetir) */}
+                      <td className="py-3.5 px-4">
+                        <select
+                          value={offer.estado}
+                          disabled={updatingId === offer.id}
+                          onChange={(e) => handleStatusChange(offer.id, e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-600 cursor-pointer"
+                        >
+                          <option value="PENDIENTE">Pendiente</option>
+                          <option value="CONTACTADO">Contactado</option>
+                          <option value="COMPRADO">Comprado</option>
+                          <option value="USUARIO_CREADO">Usuario Creado</option>
+                          <option value="DESCARTADO">Descartado</option>
+                        </select>
                       </td>
 
                       {/* Acciones */}
-                      <td className="py-4 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center justify-end gap-2 flex-wrap">
-                          {/* Botón WhatsApp */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOfferDetail(offer)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                            title="Ver todos los datos enviados"
+                          >
+                            <Eye size={13} /> Ver Datos
+                          </button>
+
                           <a
                             href={waUrl}
                             target="_blank"
@@ -398,14 +419,10 @@ export default function CattleOffers() {
                             <MessageSquare size={13} /> WhatsApp
                           </a>
 
-                          {/* Botón: Aprobar y Crear Cuenta */}
                           {isUserCreated ? (
-                            <button
-                              disabled
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-slate-900 border border-slate-200 text-xs font-semibold opacity-80 cursor-default"
-                            >
-                              <UserCheck size={13} /> Usuario Creado
-                            </button>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+                              <UserCheck size={13} /> Cuenta Activa
+                            </span>
                           ) : (
                             <button
                               type="button"
@@ -425,20 +442,6 @@ export default function CattleOffers() {
                               )}
                             </button>
                           )}
-
-                          {/* Selector rápido de Estado */}
-                          <select
-                            value={offer.estado}
-                            disabled={updatingId === offer.id}
-                            onChange={(e) => handleStatusChange(offer.id, e.target.value)}
-                            className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 font-medium focus:outline-none cursor-pointer"
-                          >
-                            <option value="PENDIENTE">Pendiente</option>
-                            <option value="CONTACTADO">Contactado</option>
-                            <option value="COMPRADO">Comprado</option>
-                            <option value="USUARIO_CREADO">Usuario Creado</option>
-                            <option value="DESCARTADO">Descartado</option>
-                          </select>
                         </div>
                       </td>
                     </tr>
@@ -446,126 +449,6 @@ export default function CattleOffers() {
                 })}
               </tbody>
             </table>
-          </div>
-
-          {/* ── VISTA MÓVIL / TABLET: GRID DE TARJETAS ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:hidden gap-4">
-            {offers.map((offer) => {
-              const waDigits = cleanPhoneForWhatsApp(offer.telefono);
-              const waText = encodeURIComponent(
-                `Hola ${offer.nombre}, te contactamos desde AgroControl respecto a tu oferta de ${offer.cantidad_cabezas} cabezas de ganado en ${offer.departamento}.`
-              );
-              const waUrl = `https://wa.me/${waDigits}?text=${waText}`;
-              const isUserCreated = !!offer.usuario_creado || offer.estado === 'USUARIO_CREADO';
-              const isCreatingThis = creatingUserId === offer.id;
-
-              return (
-                <div
-                  key={offer.id}
-                  className="bg-white shadow-sm border border-slate-200 rounded-xl p-5 flex flex-col justify-between shadow-sm space-y-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-sans font-bold text-lg text-slate-900 font-normal leading-snug">
-                        {offer.nombre}
-                      </h3>
-                      <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-1">
-                        <Phone size={13} /> {offer.telefono}
-                      </div>
-                    </div>
-                    {getStatusBadge(offer.estado)}
-                  </div>
-
-                  {/* Foto e información del lote */}
-                  <div className="flex items-center gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200/40">
-                    {offer.foto ? (
-                      <button
-                        type="button"
-                        onClick={() => setPreviewImage(offer.foto)}
-                        className="w-16 h-16 rounded-lg overflow-hidden border border-slate-200 flex-shrink-0 cursor-pointer"
-                      >
-                        <img
-                          src={offer.foto}
-                          alt="Ganado"
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ) : (
-                      <div className="w-16 h-16 rounded-lg bg-emerald-50 flex items-center justify-center text-slate-900 flex-shrink-0">
-                        <Scale size={20} />
-                      </div>
-                    )}
-
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="text-xs text-slate-500 flex items-center gap-1">
-                        <MapPin size={12} className="text-slate-900" />
-                        <span className="font-medium text-slate-900">{offer.departamento}</span>
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900">
-                        {offer.cantidad_cabezas} cabezas · {offer.peso_promedio} kg
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        Edad: {offer.edad_meses || 18} meses
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Botón principal móvil: Crear cuenta */}
-                  <div>
-                    {isUserCreated ? (
-                      <button
-                        disabled
-                        className="w-full py-2.5 px-3 rounded-lg bg-emerald-50 text-slate-900 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-2"
-                      >
-                        <UserCheck size={14} /> Usuario Creado en el Sistema
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleCreateUser(offer)}
-                        disabled={isCreatingThis}
-                        className="w-full py-2.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
-                      >
-                        {isCreatingThis ? (
-                          <>
-                            <Loader2 size={14} className="animate-spin" /> Creando cuenta...
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus size={14} /> Aprobar y Crear Cuenta
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Acciones secundarias móviles */}
-                  <div className="pt-2 border-t border-slate-200/40 flex items-center gap-2">
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
-                    >
-                      <MessageSquare size={14} /> WhatsApp
-                    </a>
-
-                    <select
-                      value={offer.estado}
-                      disabled={updatingId === offer.id}
-                      onChange={(e) => handleStatusChange(offer.id, e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 font-medium"
-                    >
-                      <option value="PENDIENTE">Pendiente</option>
-                      <option value="CONTACTADO">Contactado</option>
-                      <option value="COMPRADO">Comprado</option>
-                      <option value="USUARIO_CREADO">Usuario Creado</option>
-                      <option value="DESCARTADO">Descartado</option>
-                    </select>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </>
       )}
@@ -647,6 +530,91 @@ export default function CattleOffers() {
               >
                 <MessageSquare size={16} /> Enviar por WhatsApp
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Detalle Completo de la Oferta Enviada */}
+      {selectedOfferDetail && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedOfferDetail(null)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 m-0">
+                  Datos Enviados por el Ganadero
+                </h3>
+                <p className="text-xs text-slate-500 m-0 mt-0.5">
+                  Enviado el {selectedOfferDetail.fecha_creacion ? new Date(selectedOfferDetail.fecha_creacion).toLocaleString('es-BO') : '—'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOfferDetail(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {selectedOfferDetail.foto && (
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 max-h-60 flex items-center justify-center">
+                <img
+                  src={selectedOfferDetail.foto}
+                  alt="Foto del lote ofertado"
+                  className="w-full h-56 object-cover cursor-pointer"
+                  onClick={() => setPreviewImage(selectedOfferDetail.foto)}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Nombre / Estancia</span>
+                <strong className="text-sm text-slate-900">{selectedOfferDetail.nombre}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Teléfono / WhatsApp</span>
+                <strong className="text-sm text-slate-900">{selectedOfferDetail.telefono}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Departamento</span>
+                <strong className="text-sm text-slate-900">{selectedOfferDetail.departamento}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Cantidad de Cabezas</span>
+                <strong className="text-sm text-emerald-700">{selectedOfferDetail.cantidad_cabezas} cabezas</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Peso Promedio</span>
+                <strong className="text-sm text-slate-900">{selectedOfferDetail.peso_promedio} kg</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500 block">Edad Aproximada</span>
+                <strong className="text-sm text-slate-900">{selectedOfferDetail.edad_meses || 18} meses</strong>
+              </div>
+            </div>
+
+            {selectedOfferDetail.usuario_creado_username && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                Cuenta asociada en el sistema: <strong>@{selectedOfferDetail.usuario_creado_username}</strong>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSelectedOfferDetail(null)}
+                className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
         </div>
