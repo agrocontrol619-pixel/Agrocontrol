@@ -10,6 +10,15 @@ const DEPARTAMENTOS = [
   'Tarija', 'Chuquisaca', 'Oruro', 'Potosí', 'Pando'
 ];
 
+const CATTLE_FALLBACK_PHOTOS = [
+  'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1596733430284-f7437764b1a9?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1527153857715-3908f2bae5e8?auto=format&fit=crop&w=800&q=80',
+];
+
 export default function Marketplace() {
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -128,19 +137,18 @@ export default function Marketplace() {
                 {/* Cabecera / Imagen */}
                 <div>
                   <div className="relative h-44 bg-slate-50 flex items-center justify-center overflow-hidden">
-                    {offer.foto ? (
-                      <img
-                        src={offer.foto}
-                        alt="Foto del ganado"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-center space-y-1">
-                        <Beef size={44} className="mx-auto text-slate-900/40" />
-                        <span className="text-xs text-slate-500">Sin foto disponible</span>
-                      </div>
-                    )}
-                    <span className="absolute top-3 right-3 bg-white shadow-sm/90 backdrop-blur-sm border border-slate-200 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-900">
+                    <img
+                      src={offer.foto || CATTLE_FALLBACK_PHOTOS[(offer.id || 0) % CATTLE_FALLBACK_PHOTOS.length]}
+                      alt={`Ganado ofertado en ${offer.departamento}`}
+                      onError={(e) => {
+                        const fallback = CATTLE_FALLBACK_PHOTOS[(offer.id || 0) % CATTLE_FALLBACK_PHOTOS.length];
+                        if (e.currentTarget.src !== fallback) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm border border-slate-200 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-900 shadow-sm">
                       {offer.departamento}
                     </span>
                   </div>
