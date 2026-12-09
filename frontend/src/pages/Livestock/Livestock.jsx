@@ -301,7 +301,7 @@ export default function Livestock() {
               <span className="text-[11px] font-black tracking-widest text-emerald-800 uppercase mb-2">AgroControl Bovinos</span>
               <div style={{ background: 'white', padding: '12px', borderRadius: '12px' }}>
                 <QRCode
-                  value={`${window.location.origin}/animal/${qrAnimal.arete}`}
+                  value={`${window.location.origin}/verificar/${encodeURIComponent(qrAnimal.arete)}`}
                   size={180}
                   level="H"
                 />
@@ -312,7 +312,7 @@ export default function Livestock() {
             </div>
 
             <span className="text-[11px] text-gray-400 mt-3 break-all max-w-xs font-mono">
-              {`${window.location.origin}/animal/${qrAnimal.arete}`}
+              {`${window.location.origin}/verificar/${encodeURIComponent(qrAnimal.arete)}`}
             </span>
 
             <div className="flex items-center gap-2 mt-5 w-full">

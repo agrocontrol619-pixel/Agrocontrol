@@ -389,3 +389,92 @@ class AnimalHistoryView(APIView):
             },
             'alimentacion': alimentacion_data,
         })
+
+
+class PublicAnimalVerifyView(APIView):
+    """
+    Endpoint público GET /api/public/animals/<arete>/verify/ (AllowAny).
+    Permite verificar el expediente zootécnico y sanitario al escanear el código QR
+    desde cualquier teléfono móvil sin requerir inicio de sesión.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request, arete):
+        animal = (
+            Animal.objects.filter(arete__iexact=arete)
+            .select_related('lote', 'lote__farm')
+            .first()
+        )
+        if not animal:
+            return Response(
+                {'error': f"No existe ningún bovino verificado con el arete '{arete}'."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        today = timezone.localdate()
+        pesajes_qs = list(animal.pesajes.order_by('-fecha', '-id')[:10])
+        ultimo_pesaje = pesajes_qs[0] if pesajes_qs else None
+        peso_actual = float(ultimo_pesaje.peso_actual) if ultimo_pesaje else float(animal.peso_entrada)
+        ganancia_total = round(peso_actual - float(animal.peso_entrada), 2)
+        gmd_actual = round(float(ultimo_pesaje.gmd), 3) if ultimo_pesaje and ultimo_pesaje.gmd is not None else 0.0
+
+        tratamientos_qs = list(animal.tratamientos.select_related('producto').order_by('-fecha', '-id')[:10])
+        retiros_activos = [
+            t.fecha_apta_faeno for t in tratamientos_qs
+            if t.fecha_apta_faeno and t.fecha_apta_faeno > today
+        ]
+        cuarentenas_activas = [
+            t.fecha_fin_cuarentena for t in tratamientos_qs
+            if t.en_cuarentena and (t.fecha_fin_cuarentena is None or t.fecha_fin_cuarentena >= today)
+        ]
+
+        return Response({
+            'verified': True,
+            'animal': {
+                'arete': animal.arete,
+                'raza': animal.raza,
+                'edad_meses': animal.edad_meses,
+                'estado': animal.estado,
+                'fecha_entrada': str(animal.fecha_entrada),
+                'peso_entrada': float(animal.peso_entrada),
+                'peso_actual': peso_actual,
+                'ganancia_total': ganancia_total,
+                'gmd_actual': gmd_actual,
+                'foto_url': animal.foto_url,
+                'lote': {
+                    'codigo': animal.lote.codigo,
+                    'nombre': animal.lote.nombre,
+                } if animal.lote else None,
+                'finca': {
+                    'nombre': animal.lote.farm.nombre,
+                    'ubicacion': animal.lote.farm.ubicacion,
+                } if animal.lote and animal.lote.farm else None,
+            },
+            'sanidad': {
+                'apto_faeno': len(retiros_activos) == 0,
+                'fecha_apta_faeno': str(max(retiros_activos)) if retiros_activos else None,
+                'en_cuarentena': len(cuarentenas_activas) > 0,
+                'fecha_fin_cuarentena': str(max([d for d in cuarentenas_activas if d])) if any(cuarentenas_activas) else None,
+            },
+            'pesajes': [
+                {
+                    'fecha': str(p.fecha),
+                    'peso_actual': float(p.peso_actual),
+                    'ganancia_peso': float(p.ganancia_peso) if p.ganancia_peso is not None else None,
+                    'gmd': round(float(p.gmd), 3) if p.gmd is not None else None,
+                } for p in pesajes_qs
+            ],
+            'tratamientos': [
+                {
+                    'fecha': str(t.fecha),
+                    'diagnostico': t.diagnostico,
+                    'producto_nombre': t.producto.nombre if t.producto else 'N/A',
+                    'fecha_apta_faeno': str(t.fecha_apta_faeno) if t.fecha_apta_faeno else None,
+                    'en_retiro': bool(t.fecha_apta_faeno and t.fecha_apta_faeno > today),
+                    'tratamiento_estado': (
+                        'FINALIZADO' if t.fecha_fin_tratamiento and today >= t.fecha_fin_tratamiento
+                        else ('EN_CURSO' if t.fecha_fin_tratamiento else 'REGISTRADO')
+                    ),
+                } for t in tratamientos_qs
+            ],
+        })

@@ -26,6 +26,7 @@ import MisOfertas from '../pages/Comercial/MisOfertas';
 import Marketplace from '../pages/Comercial/Marketplace';
 
 import AnimalHistory from '../pages/Livestock/AnimalHistory';
+import PublicAnimalVerify from '../pages/Livestock/PublicAnimalVerify';
 import WeighingLotDetail from '../pages/Weighing/WeighingLotDetail';
 import LotDetail from '../pages/Lots/LotDetail';
 
@@ -47,6 +48,7 @@ function AppRoutes() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verificar/:arete" element={<PublicAnimalVerify />} />
 
             {/* Rutas protegidas */}
             <Route

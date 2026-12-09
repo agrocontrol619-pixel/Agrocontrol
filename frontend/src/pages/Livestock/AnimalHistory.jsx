@@ -72,7 +72,7 @@ export default function AnimalHistory() {
   }
 
   const { animal, pesajes, tratamientos, costos, alimentacion } = data;
-  const qrUrl = `${window.location.origin}/animal/${animal.arete}`;
+  const qrUrl = `${window.location.origin}/verificar/${encodeURIComponent(animal.arete)}`;
   const tratamientoEnRetiro = tratamientos.find((t) => t.en_retiro);
 
   const tabs = [

@@ -108,16 +108,26 @@ export default function ScannerModal({ isOpen, onClose }) {
     if (!text) return;
 
     try {
-      // Caso 1: Es una URL completa (ej: https://.../animal/N-001)
+      // Caso 1: Es una URL completa (ej: https://.../verificar/N-001 o /animal/N-001)
       if (text.startsWith('http://') || text.startsWith('https://')) {
         const url = new URL(text);
+        if (url.pathname.includes('/verificar/')) {
+          const aretePart = url.pathname.split('/verificar/')[1];
+          navigate(`/animal/${aretePart}`);
+          return;
+        }
         if (url.pathname.includes('/animal/')) {
           navigate(url.pathname);
           return;
         }
       }
 
-      // Caso 2: Es una ruta relativa (ej: /animal/N-001)
+      // Caso 2: Es una ruta relativa (/verificar/N-001 o /animal/N-001)
+      if (text.startsWith('/verificar/')) {
+        const aretePart = text.split('/verificar/')[1];
+        navigate(`/animal/${aretePart}`);
+        return;
+      }
       if (text.startsWith('/animal/')) {
         navigate(text);
         return;
