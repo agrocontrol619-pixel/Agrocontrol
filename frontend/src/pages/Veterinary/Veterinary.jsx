@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Plus, Trash2, Stethoscope, AlertTriangle, ShieldAlert, ShieldCheck, Activity
+  Plus, Trash2, Stethoscope, AlertTriangle, ShieldAlert, ShieldCheck, Activity, Search, CheckCircle2
 } from 'lucide-react';
-import { veterinaryService, animalsService } from '../../services/api';
+import { veterinaryService, animalsService, lotsService } from '../../services/api';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
 import PageHeader from '../../components/PageHeader';
@@ -12,12 +12,15 @@ import '../Lots/Lots.css';
 export default function Veterinary() {
   const [treatments, setTreatments] = useState([]);
   const [animals, setAnimals] = useState([]);
+  const [lots, setLots] = useState([]);
   const [quarantineSummary, setQuarantineSummary] = useState({
     active_quarantines: 0,
     active_withdrawals: 0,
     outbreaks: [],
   });
   const [loading, setLoading] = useState(true);
+  const [filterLot, setFilterLot] = useState('');
+  const [searchArete, setSearchArete] = useState('');
   const [filterAnimal, setFilterAnimal] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'WITHDRAWAL' | 'QUARANTINE'
   const [showModal, setShowModal] = useState(false);
@@ -42,17 +45,21 @@ export default function Veterinary() {
     }
   };
 
-  const fetchAnimals = async () => {
+  const fetchAnimalsAndLots = async () => {
     try {
-      const res = await animalsService.getAll();
-      setAnimals(res.data || []);
+      const [animalsRes, lotsRes] = await Promise.all([
+        animalsService.getAll(),
+        lotsService.getAll(),
+      ]);
+      setAnimals(animalsRes.data || []);
+      setLots(lotsRes.data || []);
     } catch (err) {
-      console.error('Error al obtener animales', err);
+      console.error('Error al obtener animales y lotes', err);
     }
   };
 
   useEffect(() => {
-    fetchAnimals();
+    fetchAnimalsAndLots();
   }, []);
 
   useEffect(() => {
@@ -118,14 +125,33 @@ export default function Veterinary() {
 
   const hoy = new Date().toISOString().split('T')[0];
 
+  const filteredAnimalsDropdown = useMemo(() => {
+    return animals.filter((a) => {
+      const lotId = a.lote?.id || a.lote;
+      if (filterLot && String(lotId) !== String(filterLot)) return false;
+      if (searchArete.trim()) {
+        const q = searchArete.trim().toLowerCase();
+        if (!String(a.arete || '').toLowerCase().includes(q) && !String(a.raza || '').toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [animals, filterLot, searchArete]);
+
   const filteredTreatments = useMemo(() => {
     return treatments.filter((t) => {
+      if (filterLot && String(t.lote_id) !== String(filterLot)) return false;
+      if (searchArete.trim()) {
+        const q = searchArete.trim().toLowerCase();
+        if (!String(t.animal_arete || '').toLowerCase().includes(q)) return false;
+      }
       const esApto = t.fecha_apta_faeno ? t.fecha_apta_faeno <= hoy : true;
       if (statusFilter === 'WITHDRAWAL') return !esApto;
       if (statusFilter === 'QUARANTINE') return Boolean(t.cuarentena_activa);
       return true;
     });
-  }, [treatments, statusFilter, hoy]);
+  }, [treatments, statusFilter, filterLot, searchArete, hoy]);
 
   return (
     <div className="veterinary-page" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -234,18 +260,46 @@ export default function Veterinary() {
         </div>
       )}
 
-      {/* Filtros */}
+      {/* Filtros: Lote + Buscar Arete + Selector Animal + Estado */}
       <div className="filter-bar glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <select
-          id="filter-animal-vet"
-          value={filterAnimal}
-          onChange={(e) => setFilterAnimal(e.target.value)}
-        >
-          <option value="">Filtrar por animal (Arete)</option>
-          {animals.map((a) => (
-            <option key={a.id} value={a.id}>{a.arete} - {a.raza}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2 flex-wrap flex-1">
+          <select
+            id="filter-lot-vet"
+            value={filterLot}
+            onChange={(e) => {
+              setFilterLot(e.target.value);
+              setFilterAnimal('');
+            }}
+          >
+            <option value="">Todos los Lotes</option>
+            {lots.map((l) => (
+              <option key={l.id} value={l.id}>{l.nombre} ({l.codigo})</option>
+            ))}
+          </select>
+
+          <div className="relative" style={{ minWidth: '170px' }}>
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Buscar arete..."
+              value={searchArete}
+              onChange={(e) => setSearchArete(e.target.value)}
+              style={{ paddingLeft: '30px' }}
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white w-full"
+            />
+          </div>
+
+          <select
+            id="filter-animal-vet"
+            value={filterAnimal}
+            onChange={(e) => setFilterAnimal(e.target.value)}
+          >
+            <option value="">Todos los animales ({filteredAnimalsDropdown.length})</option>
+            {filteredAnimalsDropdown.map((a) => (
+              <option key={a.id} value={a.id}>{a.arete} - {a.raza}</option>
+            ))}
+          </select>
+        </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
@@ -318,6 +372,16 @@ export default function Veterinary() {
                       <td><span className="code-chip">{t.animal_arete}</span></td>
                       <td className="font-semibold">
                         {t.diagnostico}
+                        {t.tratamiento_estado === 'EN_CURSO' && (
+                          <span className="block text-[11px] font-semibold text-blue-700 mt-0.5">
+                            Tratamiento en curso (hasta {t.fecha_fin_tratamiento})
+                          </span>
+                        )}
+                        {t.tratamiento_estado === 'FINALIZADO' && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 mt-0.5">
+                            <CheckCircle2 size={11} /> Tratamiento Finalizado ({t.fecha_fin_tratamiento})
+                          </span>
+                        )}
                         {enCuarentena && (
                           <span className="block text-[11px] font-bold text-orange-700 mt-0.5">
                             Aislamiento hasta {t.fecha_fin_cuarentena || 'indefinido'}

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Plus, Check, X } from 'lucide-react';
-import { veterinaryService, animalsService } from '../../services/api';
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Check, X, Search } from 'lucide-react';
+import { veterinaryService, animalsService, lotsService } from '../../services/api';
 
 export default function TreatmentForm({ onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -12,12 +12,16 @@ export default function TreatmentForm({ onSave, onCancel }) {
     dosis: '',
     via_administracion: 'Intramuscular',
     costo_tratamiento: '',
+    duracion_dias: '',
     observaciones: '',
     en_cuarentena: false,
     dias_cuarentena: 14,
   });
 
   const [animals, setAnimals] = useState([]);
+  const [lots, setLots] = useState([]);
+  const [selectedLot, setSelectedLot] = useState('');
+  const [areteSearch, setAreteSearch] = useState('');
   const [products, setProducts] = useState([]);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -35,16 +39,32 @@ export default function TreatmentForm({ onSave, onCancel }) {
 
   const loadData = async () => {
     try {
-      const [animalsRes, productsRes] = await Promise.all([
+      const [animalsRes, productsRes, lotsRes] = await Promise.all([
         animalsService.getAll({ estado: 'ACTIVO' }),
         veterinaryService.getProducts(),
+        lotsService.getAll(),
       ]);
-      setAnimals(animalsRes.data);
-      setProducts(productsRes.data);
+      setAnimals(animalsRes.data || []);
+      setProducts(productsRes.data || []);
+      setLots(lotsRes.data || []);
     } catch (err) {
       console.error('Error al cargar datos sanitarios', err);
     }
   };
+
+  const filteredAnimals = useMemo(() => {
+    return animals.filter((a) => {
+      const lotId = a.lote?.id || a.lote;
+      if (selectedLot && String(lotId) !== String(selectedLot)) return false;
+      if (areteSearch.trim()) {
+        const q = areteSearch.trim().toLowerCase();
+        const arete = String(a.arete || '').toLowerCase();
+        const raza = String(a.raza || '').toLowerCase();
+        if (!arete.includes(q) && !raza.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [animals, selectedLot, areteSearch]);
 
   useEffect(() => {
     loadData();
@@ -126,6 +146,7 @@ export default function TreatmentForm({ onSave, onCancel }) {
     const { dias_cuarentena, ...restForm } = form;
     await onSave({
       ...restForm,
+      duracion_dias: form.duracion_dias ? parseInt(form.duracion_dias, 10) : null,
       costo_tratamiento: parseFloat(form.costo_tratamiento),
       fecha_fin_cuarentena: fechaFinCuarentena,
     });
@@ -134,12 +155,45 @@ export default function TreatmentForm({ onSave, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit} className="form-grid">
+      {/* Filtro rápido por Lote y Buscador de Arete */}
+      <div className="form-row-2" style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+        <div className="form-group" style={{ margin: 0 }}>
+          <label>Filtrar por Lote (opcional)</label>
+          <select
+            value={selectedLot}
+            onChange={(e) => {
+              setSelectedLot(e.target.value);
+              setForm((prev) => ({ ...prev, animal: '' }));
+            }}
+          >
+            <option value="">Todos los lotes ({animals.length} animales)</option>
+            {lots.map((l) => (
+              <option key={l.id} value={l.id}>{l.nombre} ({l.codigo})</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="form-group" style={{ margin: 0 }}>
+          <label>Buscar Arete en el lote</label>
+          <div style={{ position: 'relative' }}>
+            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <input
+              type="text"
+              placeholder="Ej: N-001, A-014..."
+              value={areteSearch}
+              onChange={(e) => setAreteSearch(e.target.value)}
+              style={{ paddingLeft: '30px', width: '100%' }}
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="form-row-2">
         <div className="form-group">
-          <label>Animal *</label>
+          <label>Animal * ({filteredAnimals.length} disponibles)</label>
           <select name="animal" value={form.animal} onChange={handleChange}>
             <option value="">Selecciona el animal afectado</option>
-            {animals.map((a) => (
+            {filteredAnimals.map((a) => (
               <option key={a.id} value={a.id}>{a.arete} - {a.raza}</option>
             ))}
           </select>
@@ -270,11 +324,32 @@ export default function TreatmentForm({ onSave, onCancel }) {
         </div>
       </div>
 
-      <div className="form-row-2">
+      <div className="form-row-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
         <div className="form-group">
           <label>Fecha de Aplicación *</label>
           <input type="date" name="fecha" value={form.fecha} onChange={handleChange} />
           {errors.fecha && <span className="form-error">{errors.fecha}</span>}
+        </div>
+        <div className="form-group">
+          <label>Duración Tratamiento (días)</label>
+          <input
+            type="number"
+            min="1"
+            max="120"
+            name="duracion_dias"
+            value={form.duracion_dias}
+            onChange={handleChange}
+            placeholder="Ej: 5 días"
+          />
+          {form.duracion_dias > 0 && form.fecha && (
+            <span style={{ fontSize: '11px', color: '#047857', fontWeight: 600 }}>
+              Finaliza el {(() => {
+                const d = new Date(form.fecha + 'T00:00:00');
+                d.setDate(d.getDate() + parseInt(form.duracion_dias, 10));
+                return d.toISOString().split('T')[0];
+              })()}
+            </span>
+          )}
         </div>
         <div className="form-group">
           <label>Notas / Observaciones</label>

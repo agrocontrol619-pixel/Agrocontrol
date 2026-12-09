@@ -27,6 +27,7 @@ class TreatmentSerializer(serializers.ModelSerializer):
     lote_id = serializers.IntegerField(source='animal.lote_id', read_only=True)
     lote_nombre = serializers.CharField(source='animal.lote.nombre', read_only=True)
     cuarentena_activa = serializers.SerializerMethodField()
+    tratamiento_estado = serializers.SerializerMethodField()
 
     class Meta:
         model = Treatment
@@ -39,3 +40,9 @@ class TreatmentSerializer(serializers.ModelSerializer):
             return True
         from django.utils import timezone
         return obj.fecha_fin_cuarentena >= timezone.localdate()
+
+    def get_tratamiento_estado(self, obj):
+        if not obj.fecha_fin_tratamiento:
+            return 'SIN_DURACION'
+        from django.utils import timezone
+        return 'FINALIZADO' if timezone.localdate() >= obj.fecha_fin_tratamiento else 'EN_CURSO'

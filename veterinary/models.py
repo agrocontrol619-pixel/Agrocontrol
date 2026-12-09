@@ -28,6 +28,8 @@ class Treatment(models.Model):
     
     # Calculado automáticamente (fecha + días retiro del producto)
     fecha_apta_faeno = models.DateField(null=True, blank=True)
+    duracion_dias = models.PositiveIntegerField(null=True, blank=True, verbose_name="Duración del tratamiento (días)")
+    fecha_fin_tratamiento = models.DateField(null=True, blank=True, verbose_name="Fin del tratamiento")
     en_cuarentena = models.BooleanField(default=False, verbose_name="En Cuarentena")
     fecha_fin_cuarentena = models.DateField(null=True, blank=True, verbose_name="Fin de Cuarentena")
     observaciones = models.TextField(blank=True)
@@ -37,12 +39,17 @@ class Treatment(models.Model):
     import datetime
 
     def save(self, *args, **kwargs):
+        from datetime import timedelta
         if self.producto and self.producto.dias_retiro > 0:
-            from datetime import timedelta
             self.fecha_apta_faeno = self.fecha + timedelta(days=self.producto.dias_retiro)
         else:
             self.fecha_apta_faeno = self.fecha
-            
+
+        if self.duracion_dias and int(self.duracion_dias) > 0:
+            self.fecha_fin_tratamiento = self.fecha + timedelta(days=int(self.duracion_dias))
+        else:
+            self.fecha_fin_tratamiento = None
+
         super().save(*args, **kwargs)
 
     def __str__(self):
