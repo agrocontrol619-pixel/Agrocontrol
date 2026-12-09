@@ -139,8 +139,8 @@ export default function Costs() {
           </div>
         ) : (
           <>
-            {/* ── TABLA ESCRITORIO (>=768px) ── */}
-            <div className="table-wrapper hidden md:block">
+            {/* ── TABLA DE COSTOS ── */}
+            <div className="table-wrapper">
               <table>
                 <thead>
                   <tr>
@@ -183,48 +183,6 @@ export default function Costs() {
                   ))}
                 </tbody>
               </table>
-            </div>
-
-            {/* ── VISTA DE TARJETAS MÓVILES (<768px) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {records.map((r) => (
-                <div key={r.id} className="mobile-data-card">
-                  <div className="mobile-card-header">
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                        {r.categoria_nombre}
-                      </span>
-                      <span className="text-xs text-gray-400 block mt-1">{r.fecha}</span>
-                    </div>
-                    <span className="text-lg font-black text-rose-700">
-                      -{parseFloat(r.monto).toFixed(2)} Bs
-                    </span>
-                  </div>
-
-                  <div className="mobile-card-metrics">
-                    <div className="mobile-metric-item col-span-2">
-                      <span className="mobile-metric-label">Concepto</span>
-                      <span className="mobile-metric-val font-semibold">{r.descripcion || 'Sin descripción'}</span>
-                    </div>
-                    <div className="mobile-metric-item col-span-2">
-                      <span className="mobile-metric-label">Destino / Imputación</span>
-                      <span className="mobile-metric-val text-xs text-emerald-800 font-bold">
-                        {r.lote_codigo ? `Lote Corral #${r.lote_codigo}` : (r.animal_arete ? `Bovino Arete #${r.animal_arete}` : 'Gasto General')}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mobile-card-actions">
-                    <button
-                      className="btn-action delete"
-                      onClick={() => setConfirmDelete(r)}
-                      title="Eliminar registro"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           </>
         )}

@@ -161,8 +161,8 @@ export default function Livestock() {
           </div>
         ) : (
           <>
-            {/* ── VISTA DE TABLA (ESCRITORIO / TABLET >= 768px) ── */}
-            <div className="table-wrapper hidden md:block">
+            {/* ── TABLA DE GANADO ── */}
+            <div className="table-wrapper">
               <table>
                 <thead>
                   <tr>
@@ -240,77 +240,6 @@ export default function Livestock() {
                   ))}
                 </tbody>
               </table>
-            </div>
-
-            {/* ── VISTA DE TARJETAS NATIVAS MÓVILES (< 768px) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {animals.map((animal) => (
-                <div key={animal.id} className="mobile-data-card">
-                  {/* Fila superior: Arete + Badge Estado */}
-                  <div className="mobile-card-header">
-                    <Link
-                      to={`/animal/${animal.arete}`}
-                      className="inline-flex items-center gap-2 font-black text-base text-emerald-950 hover:text-emerald-700"
-                    >
-                      <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm font-black">
-                        🐂
-                      </span>
-                      <span>#{animal.arete}</span>
-                    </Link>
-                    <Badge label={animal.estado} color={estadoColor[animal.estado] || 'gray'} />
-                  </div>
-
-                  {/* Fila métricas: Raza, Peso y Lote */}
-                  <div className="mobile-card-metrics">
-                    <div className="mobile-metric-item">
-                      <span className="mobile-metric-label">Raza / Cruce</span>
-                      <span className="mobile-metric-val">{animal.raza || '--'}</span>
-                    </div>
-                    <div className="mobile-metric-item">
-                      <span className="mobile-metric-label">Peso Entrada</span>
-                      <span className="mobile-metric-val">{animal.peso_entrada} kg</span>
-                    </div>
-                    <div className="mobile-metric-item col-span-2">
-                      <span className="mobile-metric-label">Lote Asignado</span>
-                      <span className="mobile-metric-val text-emerald-800 font-bold">
-                        {animal.lote_detalle?.nombre || 'Sin Lote'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Fila de Botones de Acción Táctiles (44px) */}
-                  <div className="mobile-card-actions">
-                    <Link
-                      to={`/animal/${animal.arete}`}
-                      className="btn-action view"
-                      title="Ver Expediente"
-                    >
-                      <Eye size={18} />
-                    </Link>
-                    <button
-                      className="btn-action qr"
-                      onClick={() => setQrAnimal(animal)}
-                      title="Código QR"
-                    >
-                      <QrCode size={18} />
-                    </button>
-                    <button
-                      className="btn-action edit"
-                      onClick={() => handleEdit(animal)}
-                      title="Editar"
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    <button
-                      className="btn-action delete"
-                      onClick={() => setConfirmDelete(animal)}
-                      title="Eliminar"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           </>
         )}

@@ -394,8 +394,8 @@ export default function LotDetail() {
           </div>
         ) : (
           <>
-            {/* ── TABLA ESCRITORIO (>= 768px) ── */}
-            <div className="overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4 hidden md:block">
+            {/* ── TABLA DE ANIMALES DEL LOTE ── */}
+            <div className="overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
               <table className="w-full text-left text-xs sm:text-sm min-w-[560px]">
                 <thead>
                   <tr className="text-[10px] uppercase font-bold text-gray-400 border-b border-gray-100">
@@ -510,105 +510,6 @@ export default function LotDetail() {
                   })}
                 </tbody>
               </table>
-            </div>
-
-            {/* ── TARJETAS MÓVILES (< 768px) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {animales.map((a) => {
-                const isAlive = a.status === 'ALIVE' || a.estado === 'ACTIVO';
-                const isSold = a.status === 'SOLD' || a.estado === 'VENDIDO';
-                const isDead = a.status === 'DEAD' || a.estado === 'MUERTO';
-
-                return (
-                  <div key={a.id} className="mobile-data-card">
-                    <div className="mobile-card-header">
-                      <Link
-                        to={`/animal/${a.arete}`}
-                        className="font-black text-sm text-emerald-950 flex items-center gap-1"
-                      >
-                        <span>🐂 Arete #{a.arete}</span>
-                        <ArrowUpRight size={13} className="text-emerald-700" />
-                      </Link>
-
-                      {isAlive && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          ● Activo
-                        </span>
-                      )}
-                      {isSold && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
-                          ● Vendido
-                        </span>
-                      )}
-                      {isDead && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-                          ● Muerto
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mobile-card-metrics">
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Raza</span>
-                        <span className="mobile-metric-val">{a.raza || '—'}</span>
-                      </div>
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Peso Actual</span>
-                        <span className="mobile-metric-val font-bold">{a.peso_actual} kg</span>
-                      </div>
-                      <div className="mobile-metric-item col-span-2">
-                        <span className="mobile-metric-label">Ganancia Diaria (GMD)</span>
-                        <span className="mobile-metric-val text-teal-700 font-extrabold">
-                          {a.gmd_actual > 0 ? `+${a.gmd_actual} kg/día` : 'Sin pesajes previos'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Botones de acción táctiles para cambiar estado */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Estado:</span>
-                      <div className="flex-1 grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(a.id, a.arete, 'ALIVE')}
-                          disabled={isAlive || updatingId === a.id}
-                          className={`min-h-[40px] rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                            isAlive
-                              ? 'bg-emerald-600 text-white shadow-sm'
-                              : 'bg-gray-100 text-gray-600 hover:bg-emerald-50'
-                          }`}
-                        >
-                          Vivo
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(a.id, a.arete, 'SOLD')}
-                          disabled={isSold || updatingId === a.id}
-                          className={`min-h-[40px] rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                            isSold
-                              ? 'bg-blue-600 text-white shadow-sm'
-                              : 'bg-gray-100 text-gray-600 hover:bg-blue-50'
-                          }`}
-                        >
-                          Vendido
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(a.id, a.arete, 'DEAD')}
-                          disabled={isDead || updatingId === a.id}
-                          className={`min-h-[40px] rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                            isDead
-                              ? 'bg-rose-600 text-white shadow-sm'
-                              : 'bg-gray-100 text-gray-600 hover:bg-rose-50'
-                          }`}
-                        >
-                          Baja
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </>
         )}
