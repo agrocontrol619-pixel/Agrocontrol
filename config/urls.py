@@ -2,8 +2,18 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 from django.views.generic import TemplateView
 from django.views.static import serve
+from django.contrib.auth import get_user_model
+
+
+def health_check(request):
+    try:
+        user_count = get_user_model().objects.count()
+        return JsonResponse({'status': 'ok', 'users_count': user_count})
+    except Exception as exc:
+        return JsonResponse({'status': 'error', 'detail': str(exc)}, status=500)
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
@@ -11,6 +21,7 @@ from users.views import CustomTokenObtainPairView, CurrentUserView, PublicRegist
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/health/', health_check, name='health_check'),
     
     # JWT Auth Endpoints con user & role en payload
     path('api/auth/login/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),

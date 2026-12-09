@@ -1,1 +1,1 @@
-web: gunicorn config.wsgi --log-file -
+web: sh -c "python manage.py migrate --noinput && python -c \"import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); django.setup(); from django.contrib.auth import get_user_model; from django.core.management import call_command; U=get_user_model(); (U.objects.count()==0) and call_command('seed_data')\" && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --log-file -"
