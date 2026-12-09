@@ -87,7 +87,7 @@ export default function DashboardVeterinario() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard Médico Veterinario"
+        title="Panel Médico Veterinario"
         subtitle="Monitoreo clínico, períodos de retiro y control de inventario farmacológico"
         action={
           <button

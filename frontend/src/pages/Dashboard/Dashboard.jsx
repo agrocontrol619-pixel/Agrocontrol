@@ -208,7 +208,7 @@ export default function Dashboard() {
         {/* Header */}
         <div className="dashboard-header">
           <div>
-            <h1 className="page-title">Dashboard</h1>
+            <h1 className="page-title">Panel Principal</h1>
             <p className="page-subtitle">
               Resumen operativo en tiempo real del confinamiento bovino
               {lastUpdate && <span className="last-update"> · Actualizado: {lastUpdate}</span>}

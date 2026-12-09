@@ -15,7 +15,7 @@ import './DashboardLayout.css';
 
 // Menú completo para Administradores y Ganaderos
 const adminNavItems = [
-  { to: '/dashboard',     icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
+  { to: '/dashboard',     icon: <LayoutDashboard size={20} />, label: 'Panel Principal' },
   { to: '/livestock',     icon: <Beef size={20} />,            label: 'Padrón de Ganado' },
   { to: '/lots',          icon: <Layers size={20} />,          label: 'Lotes' },
   { to: '/weighing',      icon: <Scale size={20} />,           label: 'Pesajes' },
@@ -30,7 +30,7 @@ const adminNavItems = [
 
 // Menú exclusivo para el Veterinario (Entorno Clínico)
 const vetNavItems = [
-  { to: '/dashboard-veterinario', icon: <LayoutDashboard size={20} />, label: 'Dashboard Médico' },
+  { to: '/dashboard-veterinario', icon: <LayoutDashboard size={20} />, label: 'Panel Médico' },
   { to: '/livestock',             icon: <Beef size={20} />,            label: 'Padrón de Ganado' },
   { to: '/veterinary',            icon: <Stethoscope size={20} />,     label: 'Sanidad' },
   { to: '/inventario-medico',     icon: <Pill size={20} />,            label: 'Inventario Médico' },
@@ -38,7 +38,7 @@ const vetNavItems = [
 
 // Menú exclusivo para el Comercializador (Bolsa Ganadera)
 const comercialNavItems = [
-  { to: '/dashboard-comercial', icon: <LayoutDashboard size={20} />, label: 'Dashboard Comercial' },
+  { to: '/dashboard-comercial', icon: <LayoutDashboard size={20} />, label: 'Panel Comercial' },
   { to: '/mis-ofertas',         icon: <Tag size={20} />,             label: 'Mis Ofertas' },
   { to: '/marketplace',         icon: <Store size={20} />,           label: 'Marketplace' },
 ];

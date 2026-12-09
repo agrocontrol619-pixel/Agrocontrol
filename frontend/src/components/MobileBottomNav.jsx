@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import './MobileBottomNav.css';
 
 const allModules = [
-  { to: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard',   color: '#1b4332' },
+  { to: '/dashboard',  icon: LayoutDashboard, label: 'Panel',       color: '#1b4332' },
   { to: '/livestock',  icon: Beef,            label: 'Ganado',      color: '#2d6a4f' },
   { to: '/lots',       icon: Layers,          label: 'Lotes',       color: '#2563eb' },
   { to: '/weighing',   icon: Scale,           label: 'Pesajes',     color: '#d97706' },
