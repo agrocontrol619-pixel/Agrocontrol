@@ -208,26 +208,6 @@ export default function FeedingModal({
                 Kg asignados a cada uno de los {numAnimales} animales
               </span>
             </div>
-
-            <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">
-                Sobrante / Rechazo Total (kg)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                inputMode="decimal"
-                required
-                placeholder="0"
-                value={sobranteTotal}
-                onChange={(e) => setSobranteTotal(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white shadow-xs min-h-[44px]"
-              />
-              <span className="text-[10px] text-gray-400 mt-1 block">
-                Alimento no consumido en el comedero
-              </span>
-            </div>
           </div>
 
           {/* Costo por kg opcional */}

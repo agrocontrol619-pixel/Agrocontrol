@@ -230,25 +230,8 @@ export default function FeedingForm({ lot, onSave, onCancel }) {
           </div>
         </div>
 
-        {/* Fila 3: Sobrante / Rechazo Total */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-bold text-gray-700 block mb-1">
-              Sobrante / Rechazo en Comedero (kg)
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min="0"
-              value={rechazoTotal}
-              onChange={(e) => setRechazoTotal(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-            />
-            <span className="text-[10px] text-gray-400 mt-0.5 block">
-              Alimento no consumido que quedó al final del día
-            </span>
-          </div>
-
+        {/* Fila 3: Costo por kg */}
+        <div className="grid grid-cols-1 gap-3">
           <div>
             <label className="text-xs font-bold text-gray-700 block mb-1">
               Costo por kg (Bs) <span className="text-gray-400 font-normal">(Opcional)</span>
