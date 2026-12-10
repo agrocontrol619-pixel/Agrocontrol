@@ -126,15 +126,24 @@ class FinancialSummaryView(APIView):
         except (InvalidOperation, ValueError):
             price_per_kg = self.DEFAULT_PRICE_PER_KG
 
+        import calendar
+        from datetime import date
+
         qs = _scoped_querysets(request.user)
         date_filter = {'fecha__year': year}
         if month > 0:
             date_filter['fecha__month'] = month
+            end_of_period = date(year, month, calendar.monthrange(year, month)[1])
+        else:
+            end_of_period = date(year, 12, 31)
 
         costs_qs = qs['costs'].filter(**date_filter)
         feeding_qs = qs['feeding'].filter(**date_filter)
         treatments_qs = qs['treatments'].filter(**date_filter)
-        active_animals_qs = qs['animals'].filter(estado__in=['ACTIVO', 'ALIVE'])
+        active_animals_qs = qs['animals'].filter(
+            estado__in=['ACTIVO', 'ALIVE'],
+            fecha_entrada__lte=end_of_period,
+        )
 
         cost_agg = costs_qs.aggregate(
             total_costos=Coalesce(Sum('monto'), Value(Decimal('0.00')), output_field=DecimalField(max_digits=12, decimal_places=2)),
