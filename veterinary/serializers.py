@@ -60,7 +60,9 @@ class TreatmentSerializer(serializers.ModelSerializer):
         return obj.fecha_fin_cuarentena >= timezone.localdate()
 
     def get_tratamiento_estado(self, obj):
-        if not obj.fecha_fin_tratamiento:
-            return 'SIN_DURACION'
         from django.utils import timezone
-        return 'FINALIZADO' if timezone.localdate() >= obj.fecha_fin_tratamiento else 'EN_CURSO'
+        if obj.estado == 'FINALIZADO':
+            return 'FINALIZADO'
+        if obj.fecha_fin_tratamiento:
+            return 'FINALIZADO' if timezone.localdate() >= obj.fecha_fin_tratamiento else 'EN_CURSO'
+        return 'SIN_DURACION'

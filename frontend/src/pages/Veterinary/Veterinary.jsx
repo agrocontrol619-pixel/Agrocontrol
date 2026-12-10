@@ -33,6 +33,8 @@ export default function Veterinary() {
     medicamento_nombre: '',
     dosis_aplicada: '',
     fecha_aplicacion: new Date().toISOString().split('T')[0],
+    fecha_inicio: '',
+    fecha_fin_tratamiento: '',
     notas: '',
     marcar_finalizado: false,
   });
@@ -44,8 +46,10 @@ export default function Veterinary() {
       medicamento_nombre: t.producto_nombre || '',
       dosis_aplicada: t.dosis || '',
       fecha_aplicacion: new Date().toISOString().split('T')[0],
+      fecha_inicio: t.fecha_inicio || t.fecha || '',
+      fecha_fin_tratamiento: t.fecha_fin_tratamiento || '',
       notas: '',
-      marcar_finalizado: false,
+      marcar_finalizado: t.estado === 'FINALIZADO' || t.tratamiento_estado === 'FINALIZADO',
     });
   };
 
@@ -60,6 +64,8 @@ export default function Veterinary() {
         medicamento_nombre: doseForm.medicamento_nombre,
         dosis_aplicada: doseForm.dosis_aplicada,
         fecha_aplicacion: doseForm.fecha_aplicacion,
+        fecha_inicio: doseForm.fecha_inicio || undefined,
+        fecha_fin_tratamiento: doseForm.fecha_fin_tratamiento || undefined,
         notas: doseForm.notas,
         estado: doseForm.marcar_finalizado ? 'FINALIZADO' : 'EN_CURSO',
       });
@@ -585,6 +591,31 @@ export default function Veterinary() {
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Inicio del tratamiento
+                </label>
+                <input
+                  type="date"
+                  value={doseForm.fecha_inicio}
+                  onChange={(e) => setDoseForm((f) => ({ ...f, fecha_inicio: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Fin del tratamiento (Auto-cumple)
+                </label>
+                <input
+                  type="date"
+                  value={doseForm.fecha_fin_tratamiento}
+                  onChange={(e) => setDoseForm((f) => ({ ...f, fecha_fin_tratamiento: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
                 Notas clínicas (opcional)
@@ -598,14 +629,14 @@ export default function Veterinary() {
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={doseForm.marcar_finalizado}
                 onChange={(e) => setDoseForm((f) => ({ ...f, marcar_finalizado: e.target.checked }))}
-                className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                className="!w-4 !h-4 shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
               />
-              Marcar tratamiento como Finalizado
+              <span>Marcar tratamiento como Finalizado (o se cumplirá automáticamente al llegar a la fecha fin)</span>
             </label>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">

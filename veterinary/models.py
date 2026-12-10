@@ -66,14 +66,23 @@ class Treatment(models.Model):
 
     def save(self, *args, **kwargs):
         from datetime import timedelta
+        from django.utils import timezone
+
         if not self.fecha_inicio:
             self.fecha_inicio = self.fecha
         if not self.enfermedad_o_motivo and self.diagnostico:
             self.enfermedad_o_motivo = self.diagnostico
-        if self.duracion_dias and int(self.duracion_dias) > 0:
-            self.fecha_fin_tratamiento = self.fecha + timedelta(days=int(self.duracion_dias))
-        else:
-            self.fecha_fin_tratamiento = None
+
+        base_start = self.fecha_inicio or self.fecha
+        if self.fecha_fin_tratamiento and base_start:
+            delta = (self.fecha_fin_tratamiento - base_start).days
+            if delta >= 0:
+                self.duracion_dias = delta
+        elif self.duracion_dias and int(self.duracion_dias) > 0 and base_start:
+            self.fecha_fin_tratamiento = base_start + timedelta(days=int(self.duracion_dias))
+
+        if self.fecha_fin_tratamiento and timezone.localdate() >= self.fecha_fin_tratamiento:
+            self.estado = 'FINALIZADO'
 
         self.recalcular_retiro(save=False)
         super().save(*args, **kwargs)

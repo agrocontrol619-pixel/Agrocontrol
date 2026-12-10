@@ -150,11 +150,24 @@ class TreatmentViewSet(viewsets.ModelViewSet):
             notas=notas,
         )
 
+        fecha_inicio_raw = request.data.get('fecha_inicio')
+        fecha_fin_raw = request.data.get('fecha_fin_tratamiento')
+        if fecha_inicio_raw:
+            try:
+                treatment.fecha_inicio = date.fromisoformat(str(fecha_inicio_raw))
+            except ValueError:
+                return Response({'error': 'Formato inválido en fecha de inicio (YYYY-MM-DD).'}, status=status.HTTP_400_BAD_REQUEST)
+        if fecha_fin_raw:
+            try:
+                treatment.fecha_fin_tratamiento = date.fromisoformat(str(fecha_fin_raw))
+            except ValueError:
+                return Response({'error': 'Formato inválido en fecha de finalización (YYYY-MM-DD).'}, status=status.HTTP_400_BAD_REQUEST)
+
         nuevo_estado = (request.data.get('estado') or '').strip().upper()
         if nuevo_estado in ['EN_CURSO', 'FINALIZADO']:
             treatment.estado = nuevo_estado
-            treatment.save(update_fields=['estado'])
 
+        treatment.save()
         treatment.refresh_from_db()
         return Response(TreatmentSerializer(treatment).data, status=status.HTTP_201_CREATED)
 
