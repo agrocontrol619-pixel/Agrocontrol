@@ -246,3 +246,4 @@ export default function PublicAnimalVerify() {
     </div>
   );
 }
+

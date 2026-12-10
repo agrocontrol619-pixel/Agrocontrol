@@ -36,3 +36,4 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         counts = wipe_operational_data()
         self.stdout.write(self.style.SUCCESS(f"Datos operativos eliminados: {counts}"))
+
