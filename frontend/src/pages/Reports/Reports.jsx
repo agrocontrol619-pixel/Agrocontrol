@@ -407,20 +407,6 @@ export default function Reports() {
                   </span>
                   <span className="kpi-meta">Valor del Ganado − Costos del Período</span>
                 </div>
-
-                <div className="financial-kpi-card kpi-roi">
-                  <div className="kpi-label-row">
-                    <span>ROI sobre Inversión Total</span>
-                    <Award size={18} color="#6d28d9" />
-                  </div>
-                  <span className="kpi-amount">
-                    {Number(financialData.roi_percent || 0) >= 0 ? '+' : ''}
-                    {Number(financialData.roi_percent || 0).toFixed(2)}%
-                  </span>
-                  <span className="kpi-meta">
-                    Inversión (Compra + Costos): Bs. {Number(financialData.inversion_total || 0).toLocaleString('es-BO', { maximumFractionDigits: 0 })}
-                  </span>
-                </div>
               </div>
 
               {!financialData.has_costs ? (
