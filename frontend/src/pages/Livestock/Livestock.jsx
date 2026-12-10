@@ -38,7 +38,6 @@ export default function Livestock() {
     cantidad: '10',
     peso_promedio: '350',
     masa_total: '3500',
-    indice_masa: '',
     raza: 'Nelore',
     sexo: 'MACHO',
     prefijo_arete: '',
@@ -53,7 +52,6 @@ export default function Livestock() {
       cantidad: '10',
       peso_promedio: '350',
       masa_total: '3500',
-      indice_masa: '',
       raza: 'Nelore',
       sexo: 'MACHO',
       prefijo_arete: '',
@@ -103,7 +101,6 @@ export default function Livestock() {
       const res = await lotsService.bulkCreateAnimals(bulkForm.lote_id, {
         cantidad: Number(bulkForm.cantidad),
         peso_promedio: Number(bulkForm.peso_promedio),
-        indice_masa: bulkForm.indice_masa.trim(),
         raza: bulkForm.raza,
         sexo: bulkForm.sexo,
         prefijo_arete: bulkForm.prefijo_arete.trim(),
@@ -394,7 +391,7 @@ export default function Livestock() {
         {!bulkResult ? (
           <form onSubmit={handleBulkSubmit} className="flex flex-col gap-3">
             <p className="text-xs text-gray-500">
-              Registra 5, 10 o más cabezas en un lote, ingresa su peso/masa promedio e índice de masa y genera sus aretes y códigos QR automáticamente.
+              Registra 5, 10 o más cabezas en un lote, ingresa su peso/masa promedio y genera sus aretes y códigos QR automáticamente.
             </p>
 
             {bulkError && (
@@ -440,7 +437,7 @@ export default function Livestock() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
                   Peso promedio c/u (kg) *
@@ -469,19 +466,6 @@ export default function Livestock() {
                   onChange={(e) => handleBulkTotalWeightChange(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   placeholder="Ej. 3500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
-                  Índice de masa promedio
-                </label>
-                <input
-                  type="text"
-                  value={bulkForm.indice_masa}
-                  onChange={(e) => setBulkForm((f) => ({ ...f, indice_masa: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  placeholder="Ej. 3.5 / Óptimo"
                 />
               </div>
             </div>
