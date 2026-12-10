@@ -85,50 +85,6 @@ export default function Login() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Accesos rápidos de prueba por rol (4 roles) */}
-            <div>
-              <span className="block text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-2">
-                ⚡ Ingreso Rápido por Rol (Clic para rellenar):
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setUsername('admin'); setPassword('admin123'); }}
-                  className="py-2 px-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-slate-900 cursor-pointer text-center transition-colors"
-                >
-                  👑 Admin
-                  <span className="block text-[10px] font-normal text-slate-500">admin / admin123</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { setUsername('ganadero'); setPassword('ganadero123'); }}
-                  className="py-2 px-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-slate-900 cursor-pointer text-center transition-colors"
-                >
-                  🏡 Ganadero
-                  <span className="block text-[10px] font-normal text-slate-500">ganadero / ganadero123</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { setUsername('veterinario'); setPassword('vet123'); }}
-                  className="py-2 px-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-slate-900 cursor-pointer text-center transition-colors"
-                >
-                  🩺 Veterinario
-                  <span className="block text-[10px] font-normal text-slate-500">veterinario / vet123</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { setUsername('comercializador'); setPassword('comercial123'); }}
-                  className="py-2 px-2 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-slate-900 cursor-pointer text-center transition-colors"
-                >
-                  💼 Comercializador
-                  <span className="block text-[10px] font-normal text-slate-500">comercializador / comercial123</span>
-                </button>
-              </div>
-            </div>
-
             <div className="form-group">
               <label htmlFor="username" className="text-xs font-semibold uppercase tracking-wide text-slate-700">
                 Usuario
