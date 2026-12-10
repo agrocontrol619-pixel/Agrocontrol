@@ -14,6 +14,7 @@ export default function FeedingForm({ lot, onSave, onCancel }) {
   const [racionPorAnimal, setRacionPorAnimal] = useState('');
   const [ofrecidoTotal, setOfrecidoTotal] = useState('');
   const [rechazoTotal, setRechazoTotal] = useState('0');
+  const [unidadCosto, setUnidadCosto] = useState('KG'); // 'KG' | 'QUINTAL'
   const [costoPorKg, setCostoPorKg] = useState('');
 
   // Historial de últimas alimentaciones
@@ -69,7 +70,8 @@ export default function FeedingForm({ lot, onSave, onCancel }) {
   const numRechazo = parseFloat(rechazoTotal) || 0;
   const consumoRealTotal = Math.max(0, numOfrecido - numRechazo);
   const consumoPorAnimal = animalesCount > 0 ? (consumoRealTotal / animalesCount).toFixed(2) : '0.00';
-  const numCostoKg = parseFloat(costoPorKg) || 0;
+  const rawCosto = parseFloat(costoPorKg) || 0;
+  const numCostoKg = unidadCosto === 'QUINTAL' ? rawCosto / 46 : rawCosto;
   const costoTotalDia = (consumoRealTotal * numCostoKg).toFixed(2);
   const porcentajeConsumo = numOfrecido > 0 ? Math.min(100, Math.round((consumoRealTotal / numOfrecido) * 100)) : 0;
 
@@ -103,7 +105,7 @@ export default function FeedingForm({ lot, onSave, onCancel }) {
         rechazo_total: numRechazo,
         consumo_total: consumoRealTotal,
         animales_alimentados: animalesCount,
-        costo_por_kg: numCostoKg,
+        costo_por_kg: parseFloat(numCostoKg.toFixed(2)),
       };
 
       await onSave(payload);
@@ -230,23 +232,54 @@ export default function FeedingForm({ lot, onSave, onCancel }) {
           </div>
         </div>
 
-        {/* Fila 3: Costo por kg */}
+        {/* Fila 3: Costo por kg o por quintal */}
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="text-xs font-bold text-gray-700 block mb-1">
-              Costo por kg (Bs) <span className="text-gray-400 font-normal">(Opcional)</span>
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <label className="text-xs font-bold text-gray-700">
+                {unidadCosto === 'QUINTAL' ? 'Costo por quintal (46 kg) (Bs)' : 'Costo por kg (Bs)'}{' '}
+                <span className="text-gray-400 font-normal">(Opcional)</span>
+              </label>
+
+              <div className="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setUnidadCosto('KG')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    unidadCosto === 'KG'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Por kg
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnidadCosto('QUINTAL')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    unidadCosto === 'QUINTAL'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Por Quintal (46 kg)
+                </button>
+              </div>
+            </div>
+
             <input
               type="number"
               step="0.05"
               min="0"
-              placeholder="Ej: 2.50"
+              placeholder={unidadCosto === 'QUINTAL' ? 'Ej: 115.00' : 'Ej: 2.50'}
               value={costoPorKg}
               onChange={(e) => setCostoPorKg(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
             />
             <span className="text-[10px] text-gray-400 mt-0.5 block">
-              Para calcular el costo total de esta ración
+              {unidadCosto === 'QUINTAL' && rawCosto > 0
+                ? `Equivale a Bs. ${numCostoKg.toFixed(2)} / kg (1 quintal = 46 kg)`
+                : 'Para calcular el costo total de esta ración'}
             </span>
           </div>
         </div>
