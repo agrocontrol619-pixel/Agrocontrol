@@ -58,12 +58,12 @@ export default function ActionButton({
   type = 'button',
 }) {
   const colorClasses = VARIANT_STYLES[variant] || VARIANT_STYLES.view;
-  const baseClasses = `group relative inline-flex items-center justify-center w-9 h-9 rounded-lg border shadow-xs hover:shadow-md transition-shadow cursor-pointer select-none ${colorClasses} ${className}`;
+  const baseClasses = `group relative inline-flex items-center justify-center w-11 h-11 md:w-9 md:h-9 rounded-lg border shadow-xs hover:shadow-md transition-shadow cursor-pointer select-none ${colorClasses} ${className}`;
 
   const tooltipNode = tooltip ? (
     <span
       role="tooltip"
-      className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white opacity-0 shadow-sm transition-all duration-150 group-hover:opacity-100 group-hover:-translate-y-0.5 z-30"
+      className="hidden md:block pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white opacity-0 shadow-sm transition-all duration-150 group-hover:opacity-100 group-hover:-translate-y-0.5 z-30"
     >
       {tooltip}
     </span>

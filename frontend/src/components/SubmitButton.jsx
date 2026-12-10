@@ -22,7 +22,7 @@ export default function SubmitButton({
       whileHover={!isSubmitting ? { scale: 1.01 } : undefined}
       whileTap={!isSubmitting ? { scale: 0.98 } : undefined}
       transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-      className={`${className} relative overflow-hidden disabled:opacity-70 disabled:cursor-not-allowed`}
+      className={`${className} min-h-[44px] relative overflow-hidden disabled:opacity-70 disabled:cursor-not-allowed`}
     >
       <AnimatePresence mode="wait" initial={false}>
         {isSubmitting ? (

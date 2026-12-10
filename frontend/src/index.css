@@ -56,9 +56,9 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  /* Touch Targets */
-  --touch-target-min: 42px;
-  --touch-target-comfortable: 46px;
+  /* Touch Targets (Apple HIG / Material 3 minimum 44px) */
+  --touch-target-min: 44px;
+  --touch-target-comfortable: 48px;
   --bottom-nav-height: 64px;
 
   /* Typography Scale */
@@ -103,7 +103,7 @@
     overflow-x: hidden;
   }
 
-  /* Typography Utilities: Bold & Semibold Sans-Serif */
+  /* Typography Utilities: Unified Fluid Scale */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-sans);
     font-weight: 700;
@@ -112,12 +112,27 @@
     letter-spacing: -0.02em;
   }
 
+  h1 {
+    font-size: clamp(1.375rem, 3vw, 1.875rem);
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: clamp(1.0625rem, 2vw, 1.25rem);
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: clamp(0.95rem, 1.5vw, 1.125rem);
+    line-height: 1.35;
+  }
+
   p {
     font-family: var(--font-sans);
     margin-bottom: 1rem;
   }
 
-  /* Base Form Elements */
+  /* Base Form Elements (16px on mobile prevents iOS/Android auto-zoom) */
   input, select, textarea {
     width: 100%;
     padding: 0.625rem 0.875rem;
@@ -129,6 +144,13 @@
     color: #0f172a;
     font-size: 14px;
     min-height: var(--touch-target-min);
+  }
+
+  @media (max-width: 768px) {
+    input, select, textarea {
+      font-size: 16px;
+      min-height: var(--touch-target-min);
+    }
   }
 
   input:focus, select:focus, textarea:focus {
@@ -249,15 +271,26 @@
   color: #0f172a !important;
 }
 
+.btn-danger {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+}
+
+.btn-danger:hover {
+  background-color: #b91c1c !important;
+}
+
 /* Touch-friendly icon action buttons */
 .btn-icon-touch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 0.5rem;
   border: 1px solid #e2e8f0;
   background-color: #ffffff;
