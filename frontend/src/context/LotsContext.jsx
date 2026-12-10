@@ -1,9 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { lotsService } from '../services/api';
+import { useAuth } from './AuthContext';
 
 const LotsContext = createContext(null);
 
 export function LotsProvider({ children }) {
+  const { user } = useAuth();
   const [lots, setLots] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -26,13 +28,15 @@ export function LotsProvider({ children }) {
     }
   }, []);
 
-  // Cargar lotes al inicio si el usuario está autenticado
+  // Cargar lotes automáticamente cuando el usuario inicia sesión o cambia
   useEffect(() => {
     const token = localStorage.getItem('access_token');
-    if (token) {
+    if (user || token) {
       fetchLots();
+    } else {
+      setLots([]);
     }
-  }, [fetchLots]);
+  }, [user, fetchLots]);
 
   // Métodos CRUD reactivos que refrescan automáticamente el estado global
   const createLot = async (lotData) => {

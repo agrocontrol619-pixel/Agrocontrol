@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Check, X } from 'lucide-react';
 import { useLots } from '../../context/LotsContext';
 import SubmitButton from '../../components/SubmitButton';
@@ -19,7 +19,11 @@ const defaultForm = {
 };
 
 export default function AnimalForm({ initialData, onSave, onCancel }) {
-  const { lots } = useLots();
+  const { lots, refreshLots } = useLots();
+
+  useEffect(() => {
+    refreshLots();
+  }, [refreshLots]);
 
   // Lista de razas disponibles
   const [razas, setRazas] = useState(() => {
