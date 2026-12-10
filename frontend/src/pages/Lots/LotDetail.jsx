@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Layers, Beef, Scale, TrendingUp, DollarSign,
   Calendar, CheckCircle2, AlertCircle, RefreshCw, ArrowUpRight,
-  ChevronDown, Check, UserCheck, ShieldAlert, MapPin, X
+  ChevronDown, Check, UserCheck, ShieldAlert, MapPin, X, Plus
 } from 'lucide-react';
 import { lotsService, animalsService } from '../../services/api';
 import MapDrawer from '../../components/MapDrawer';
@@ -18,6 +18,15 @@ export default function LotDetail() {
   const [updatingId, setUpdatingId] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const [showMapModal, setShowMapModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkForm, setBulkForm] = useState({
+    cantidad: '10',
+    peso_promedio: '350',
+    raza: 'Nelore',
+    sexo: 'Macho',
+    prefijo_arete: '',
+  });
 
   const fetchLotStats = async () => {
     setLoading(true);
@@ -71,6 +80,31 @@ export default function LotDetail() {
     } catch (err) {
       console.error('Error guardando polígono:', err);
       alert('No se pudo guardar el terreno del lote.');
+    }
+  };
+
+  const handleBulkSubmit = async (e) => {
+    e.preventDefault();
+    setBulkLoading(true);
+    try {
+      const payload = {
+        cantidad: Number(bulkForm.cantidad),
+        peso_promedio: Number(bulkForm.peso_promedio),
+        raza: bulkForm.raza,
+        sexo: bulkForm.sexo,
+        prefijo_arete: bulkForm.prefijo_arete.trim(),
+      };
+      const res = await lotsService.bulkCreateAnimals(id, payload);
+      setShowBulkModal(false);
+      setBulkForm({ cantidad: '10', peso_promedio: '350', raza: 'Nelore', sexo: 'Macho', prefijo_arete: '' });
+      setToastMsg(res.data?.message || `Se han registrado ${payload.cantidad} animales exitosamente`);
+      setTimeout(() => setToastMsg(null), 4000);
+      await fetchLotStats();
+    } catch (err) {
+      console.error('Error en carga masiva:', err);
+      alert(err.response?.data?.error || 'No se pudo completar la carga masiva de animales.');
+    } finally {
+      setBulkLoading(false);
     }
   };
 
@@ -369,7 +403,7 @@ export default function LotDetail() {
 
       {/* ── C. LISTA DE ANIMALES DEL LOTE ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 flex flex-col">
-        <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-2 border-b border-gray-100">
           <div>
             <h2 className="text-sm sm:text-base font-black text-gray-900 tracking-tight">
               Animales Asignados al Lote
@@ -379,10 +413,135 @@ export default function LotDetail() {
             </p>
           </div>
 
-          <span className="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
-            {animales.length} cabezas
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+              {animales.length} cabezas
+            </span>
+            <Link
+              to="/livestock"
+              className="btn btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+            >
+              <Plus size={14} /> Nuevo Animal
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowBulkModal(true)}
+              className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Layers size={14} /> + Carga Masiva
+            </button>
+          </div>
         </div>
+
+        {/* Modal de Carga Masiva de Animales */}
+        {showBulkModal && (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 m-0">Carga Masiva de Animales</h3>
+                  <p className="text-xs text-slate-500 m-0">Registrar lote completo en {lote.nombre}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleBulkSubmit} className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Cantidad de animales *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      required
+                      value={bulkForm.cantidad}
+                      onChange={(e) => setBulkForm({ ...bulkForm, cantidad: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Peso Promedio (kg) *</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      required
+                      value={bulkForm.peso_promedio}
+                      onChange={(e) => setBulkForm({ ...bulkForm, peso_promedio: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Raza *</label>
+                    <select
+                      value={bulkForm.raza}
+                      onChange={(e) => setBulkForm({ ...bulkForm, raza: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="Nelore">Nelore</option>
+                      <option value="Brahman">Brahman</option>
+                      <option value="Angus">Angus</option>
+                      <option value="Brangus">Brangus</option>
+                      <option value="Gyr">Gyr</option>
+                      <option value="Criollo">Criollo</option>
+                      <option value="Mestizo">Mestizo</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Sexo *</label>
+                    <select
+                      value={bulkForm.sexo}
+                      onChange={(e) => setBulkForm({ ...bulkForm, sexo: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="Macho">Macho</option>
+                      <option value="Hembra">Hembra</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Prefijo de Arete <span className="text-slate-400 font-normal">(Opcional, ej. N-)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={`Ej. N- (por defecto ${lote.codigo}-)`}
+                    value={bulkForm.prefijo_arete}
+                    onChange={(e) => setBulkForm({ ...bulkForm, prefijo_arete: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkModal(false)}
+                    className="btn btn-outline text-xs py-2 px-4"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bulkLoading}
+                    className="btn btn-primary text-xs py-2 px-4 cursor-pointer"
+                  >
+                    {bulkLoading ? 'Registrando...' : 'Guardar Carga Masiva'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {animales.length === 0 ? (
           <div className="text-center py-10 text-gray-400 flex flex-col items-center gap-2">

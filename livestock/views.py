@@ -263,6 +263,7 @@ class AnimalHistoryView(APIView):
                 animal = Animal.objects.select_related('lote').prefetch_related(
                     'pesajes',
                     'tratamientos__producto',
+                    'tratamientos__dosis_aplicadas__medicamento',
                     'costos_adicionales__categoria'
                 ).filter(id=int(arete)).first()
             else:
@@ -272,6 +273,7 @@ class AnimalHistoryView(APIView):
                 animal = Animal.objects.select_related('lote').prefetch_related(
                     'pesajes',
                     'tratamientos__producto',
+                    'tratamientos__dosis_aplicadas__medicamento',
                     'costos_adicionales__categoria'
                 ).get(arete=arete)
         except Animal.DoesNotExist:
@@ -326,23 +328,42 @@ class AnimalHistoryView(APIView):
             } for p in pesajes_list
         ]
 
-        # 3. Tratamientos sanitarios
-        tratamientos_list = list(animal.tratamientos.select_related('producto').order_by('-fecha', '-id'))
+        # 3. Tratamientos sanitarios agrupados con sus dosis
+        tratamientos_list = list(
+            animal.tratamientos.select_related('producto')
+            .prefetch_related('dosis_aplicadas__medicamento')
+            .order_by('-fecha', '-id')
+        )
         tratamientos_data = [
             {
                 'id': t.id,
                 'fecha': t.fecha,
+                'fecha_inicio': t.fecha_inicio or t.fecha,
                 'diagnostico': t.diagnostico,
+                'enfermedad_o_motivo': t.enfermedad_o_motivo or t.diagnostico,
                 'sintomatologia': t.sintomatologia,
+                'estado': 'FINALIZADO' if (t.estado == 'FINALIZADO' or (t.fecha_fin_tratamiento and timezone.localdate() >= t.fecha_fin_tratamiento)) else 'EN_CURSO',
+                'producto_id': t.producto_id,
                 'producto_nombre': t.producto.nombre if t.producto else 'N/A',
                 'principio_activo': t.producto.principio_activo if t.producto else '',
-                'dias_retiro': t.producto.dias_retiro if t.producto else 0,
+                'dias_retiro': t.get_effective_retiro_days(),
                 'fecha_apta_faeno': t.fecha_apta_faeno,
                 'en_retiro': bool(t.fecha_apta_faeno and t.fecha_apta_faeno > timezone.now().date()),
                 'dosis': t.dosis,
                 'via_administracion': t.via_administracion,
                 'costo_tratamiento': float(t.costo_tratamiento),
                 'observaciones': t.observaciones,
+                'dosis_aplicadas': [
+                    {
+                        'id': d.id,
+                        'medicamento': d.medicamento_id,
+                        'medicamento_nombre': d.medicamento.nombre if d.medicamento else (d.medicamento_nombre or (t.producto.nombre if t.producto else 'Medicamento')),
+                        'dosis_aplicada': d.dosis_aplicada,
+                        'fecha_aplicacion': d.fecha_aplicacion,
+                        'notas': d.notas,
+                    }
+                    for d in t.dosis_aplicadas.all()
+                ],
             } for t in tratamientos_list
         ]
 

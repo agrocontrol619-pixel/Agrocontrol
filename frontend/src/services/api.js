@@ -78,6 +78,7 @@ export const lotsService = {
   update: (id, data) => api.put(`/lots/${id}/`, data),
   patch: (id, data) => api.patch(`/lots/${id}/`, data),
   remove: (id) => api.delete(`/lots/${id}/`),
+  bulkCreateAnimals: (id, data) => api.post(`/lots/${id}/bulk_create_animals/`, data),
 };
 
 // Animals
@@ -122,6 +123,7 @@ export const veterinaryService = {
   removeTreatment: (id) => api.delete(`/treatments/${id}/`),
   getQuarantineSummary: () => api.get('/treatments/quarantine-summary/'),
   quarantineOutbreak: (data) => api.post('/treatments/quarantine-outbreak/', data),
+  addDose: (treatmentId, data) => api.post(`/treatments/${treatmentId}/add-dose/`, data),
 };
 
 // Notifications

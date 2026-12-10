@@ -8,8 +8,8 @@ from django.db import models
 from django.db.models import Count, Q
 from django.utils import timezone
 from datetime import timedelta
-from .models import VeterinaryProduct, Treatment
-from .serializers import VeterinaryProductSerializer, TreatmentSerializer
+from .models import VeterinaryProduct, Treatment, TreatmentDose
+from .serializers import VeterinaryProductSerializer, TreatmentSerializer, TreatmentDoseSerializer
 
 class VeterinaryProductViewSet(viewsets.ModelViewSet):
     queryset = VeterinaryProduct.objects.all().order_by('nombre')
@@ -87,9 +87,46 @@ class NotificationsView(APIView):
         })
 
 class TreatmentViewSet(viewsets.ModelViewSet):
-    queryset = Treatment.objects.all().select_related('animal', 'animal__lote', 'producto').order_by('-fecha', '-id')
+    queryset = Treatment.objects.all().select_related('animal', 'animal__lote', 'producto').prefetch_related('dosis_aplicadas__medicamento').order_by('-fecha', '-id')
     serializer_class = TreatmentSerializer
     permission_classes = [IsAuthenticated, IsProductionStaff]
+
+    @action(detail=True, methods=['post'], url_path='add-dose')
+    def add_dose(self, request, pk=None):
+        """Agrega una nueva dosis/aplicación a un tratamiento existente y recalcula fecha_apta_faeno."""
+        treatment = self.get_object()
+        medicamento_id = request.data.get('medicamento') or treatment.producto_id
+        medicamento_nombre = (request.data.get('medicamento_nombre') or '').strip()
+        dosis_aplicada = (request.data.get('dosis_aplicada') or '').strip()
+        fecha_aplicacion = request.data.get('fecha_aplicacion') or str(timezone.localdate())
+        notas = (request.data.get('notas') or '').strip()
+        marcar_finalizado = bool(request.data.get('finalizar', False))
+
+        if not dosis_aplicada:
+            return Response({'error': 'La dosis aplicada es obligatoria.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        med_obj = None
+        if medicamento_id:
+            med_obj = VeterinaryProduct.objects.filter(id=medicamento_id).first()
+
+        dose = TreatmentDose.objects.create(
+            tratamiento=treatment,
+            medicamento=med_obj,
+            medicamento_nombre=medicamento_nombre or (med_obj.nombre if med_obj else treatment.producto.nombre),
+            dosis_aplicada=dosis_aplicada,
+            fecha_aplicacion=fecha_aplicacion,
+            notas=notas,
+        )
+
+        if marcar_finalizado and treatment.estado != 'FINALIZADO':
+            Treatment.objects.filter(pk=treatment.pk).update(estado='FINALIZADO')
+
+        treatment.refresh_from_db()
+        return Response({
+            'message': 'Dosis registrada exitosamente y fecha de retiro actualizada.',
+            'dose': TreatmentDoseSerializer(dose).data,
+            'treatment': TreatmentSerializer(treatment).data,
+        }, status=status.HTTP_201_CREATED)
 
     def get_queryset(self):
         queryset = super().get_queryset()

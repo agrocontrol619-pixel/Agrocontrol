@@ -275,3 +275,78 @@ class LotViewSet(viewsets.ModelViewSet):
             'top_mejores': top_mejores,
             'top_bajo_peso': top_bajo_peso,
         })
+
+    @action(detail=True, methods=['post'])
+    def bulk_create_animals(self, request, pk=None):
+        """
+        Registra múltiples animales en un lote en una sola transacción atómica,
+        generando aretes secuenciales únicos automáticamente.
+        """
+        from decimal import Decimal, InvalidOperation
+        from django.db import transaction
+        from django.utils import timezone
+        from livestock.models import Animal
+
+        lot = self.get_object()
+        try:
+            cantidad = int(request.data.get('cantidad', 0))
+        except (TypeError, ValueError):
+            return Response({'error': 'La cantidad debe ser un número entero válido.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if cantidad < 1 or cantidad > 500:
+            return Response({'error': 'La cantidad debe estar entre 1 y 500 animales.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            peso_promedio = Decimal(str(request.data.get('peso_promedio', '0')))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response({'error': 'El peso promedio debe ser un número decimal válido.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if peso_promedio <= 0:
+            return Response({'error': 'El peso promedio debe ser mayor a 0 kg.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        raza = (request.data.get('raza') or '').strip()
+        if not raza:
+            return Response({'error': 'La raza es obligatoria.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        sexo = (request.data.get('sexo') or 'Macho').strip()
+        prefijo = (request.data.get('prefijo_arete') or '').strip()
+        if not prefijo:
+            prefijo = f"{lot.codigo}-"
+
+        today = timezone.localdate()
+
+        with transaction.atomic():
+            existing_aretes = set(
+                Animal.objects.filter(arete__startswith=prefijo).values_list('arete', flat=True)
+            )
+            created_animals = []
+            seq = 1
+            for _ in range(cantidad):
+                while True:
+                    candidate = f"{prefijo}{seq:03d}"
+                    seq += 1
+                    if candidate not in existing_aretes and not Animal.objects.filter(arete=candidate).exists():
+                        existing_aretes.add(candidate)
+                        break
+
+                animal = Animal.objects.create(
+                    arete=candidate,
+                    raza=raza,
+                    sexo=sexo,
+                    edad_meses=18,
+                    peso_entrada=peso_promedio,
+                    fecha_entrada=today,
+                    origen='Carga Masiva',
+                    precio_compra=Decimal('0.00'),
+                    moneda='Bs',
+                    estado='ACTIVO',
+                    lote=lot,
+                    owner=lot.owner or request.user,
+                )
+                created_animals.append(animal)
+
+        return Response({
+            'message': f'Se han registrado {len(created_animals)} animales exitosamente',
+            'created_count': len(created_animals),
+            'aretes': [a.arete for a in created_animals],
+        }, status=status.HTTP_201_CREATED)

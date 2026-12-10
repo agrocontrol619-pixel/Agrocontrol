@@ -4,10 +4,10 @@ import {
   ArrowLeft, Beef, Scale, Stethoscope, DollarSign,
   Calendar, AlertTriangle, ShieldCheck, Printer,
   QrCode, TrendingUp, Layers, Wheat, Clock, CheckCircle2,
-  AlertCircle, RefreshCw, Activity, MapPin, Tag
+  AlertCircle, RefreshCw, Activity, MapPin, Tag, ChevronDown, ChevronUp, Plus, Syringe
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
-import { animalsService } from '../../services/api';
+import { animalsService, veterinaryService } from '../../services/api';
 import Modal from '../../components/Modal';
 
 export default function AnimalHistory() {
@@ -19,6 +19,56 @@ export default function AnimalHistory() {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('generales');
   const [showQrModal, setShowQrModal] = useState(false);
+  const [expandedTreatments, setExpandedTreatments] = useState({});
+  const [doseFormTreatmentId, setDoseFormTreatmentId] = useState(null);
+  const [vetProducts, setVetProducts] = useState([]);
+  const [savingDose, setSavingDose] = useState(false);
+  const [doseForm, setDoseForm] = useState({
+    medicamento: '',
+    dosis_aplicada: '',
+    fecha_aplicacion: new Date().toISOString().slice(0, 10),
+    notas: '',
+    finalizar: false,
+  });
+
+  const toggleTreatmentAccordion = (treatmentId) => {
+    setExpandedTreatments((prev) => ({ ...prev, [treatmentId]: !prev[treatmentId] }));
+  };
+
+  const openDoseForm = async (treatment) => {
+    setDoseFormTreatmentId(treatment.id);
+    setExpandedTreatments((prev) => ({ ...prev, [treatment.id]: true }));
+    setDoseForm({
+      medicamento: treatment.producto_id || '',
+      dosis_aplicada: treatment.dosis || '',
+      fecha_aplicacion: new Date().toISOString().slice(0, 10),
+      notas: '',
+      finalizar: false,
+    });
+    if (vetProducts.length === 0) {
+      try {
+        const res = await veterinaryService.getProducts();
+        setVetProducts(Array.isArray(res.data) ? res.data : (res.data?.results || []));
+      } catch (err) {
+        console.error('Error cargando productos veterinarios:', err);
+      }
+    }
+  };
+
+  const handleAddDoseSubmit = async (e, treatmentId) => {
+    e.preventDefault();
+    setSavingDose(true);
+    try {
+      await veterinaryService.addDose(treatmentId, doseForm);
+      setDoseFormTreatmentId(null);
+      await fetchHistory();
+    } catch (err) {
+      console.error('Error registrando nueva dosis:', err);
+      alert(err.response?.data?.error || 'No se pudo registrar la nueva dosis.');
+    } finally {
+      setSavingDose(false);
+    }
+  };
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -426,49 +476,185 @@ export default function AnimalHistory() {
                   <span className="text-xs text-gray-400">No se registran enfermedades ni tratamientos para este novillo.</span>
                 </div>
               ) : (
-                <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-                  <table className="w-full text-left text-sm min-w-[560px]">
-                    <thead>
-                      <tr className="text-xs uppercase font-bold text-gray-400">
-                        <th className="py-2.5 px-3 pb-3">Fecha</th>
-                        <th className="py-2.5 px-3 pb-3">Diagnóstico</th>
-                        <th className="py-2.5 px-3 pb-3">Medicamento</th>
-                        <th className="py-2.5 px-3 pb-3">Dosis / Vía</th>
-                        <th className="py-2.5 px-3 pb-3">Retiro</th>
-                        <th className="py-2.5 px-3 pb-3">Costo (Bs)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {tratamientos.map((t) => (
-                        <tr key={t.id} className="hover:bg-gray-50/60 transition-colors">
-                          <td className="py-3 px-3 font-semibold text-gray-700 text-xs">{t.fecha}</td>
-                          <td className="py-3 px-3">
-                            <span className="font-bold text-gray-800 block text-xs">{t.diagnostico}</span>
-                            {t.sintomatologia && <span className="text-[10px] text-gray-400">{t.sintomatologia}</span>}
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className="font-semibold text-emerald-800 block text-xs">{t.producto_nombre}</span>
-                            {t.principio_activo && <span className="text-[10px] text-gray-400">{t.principio_activo}</span>}
-                          </td>
-                          <td className="py-3 px-3 text-xs text-gray-500">
-                            {t.dosis} <span className="text-gray-400">({t.via_administracion || 'IM'})</span>
-                          </td>
-                          <td className="py-3 px-3">
-                            {t.en_retiro ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
-                                <AlertTriangle size={10} /> {t.fecha_apta_faeno}
+                <div className="space-y-3">
+                  {tratamientos.map((t) => {
+                    const isExpanded = !!expandedTreatments[t.id];
+                    const doses = t.dosis_aplicadas && t.dosis_aplicadas.length > 0
+                      ? t.dosis_aplicadas
+                      : [{
+                          id: `init-${t.id}`,
+                          medicamento_nombre: t.producto_nombre,
+                          dosis_aplicada: t.dosis,
+                          fecha_aplicacion: t.fecha_inicio || t.fecha,
+                          notas: t.observaciones || 'Aplicación inicial',
+                        }];
+                    const isEnCurso = t.estado !== 'FINALIZADO';
+
+                    return (
+                      <div key={t.id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                        {/* Cabecera de la Tarjeta del Caso Clínico */}
+                        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-bold text-slate-900">
+                                Motivo: {t.enfermedad_o_motivo || t.diagnostico}
                               </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                                <ShieldCheck size={10} /> Apto
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                isEnCurso ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                              }`}>
+                                Estado: {isEnCurso ? 'En Curso' : 'Finalizado'}
                               </span>
+                              {t.en_retiro ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                                  <AlertTriangle size={10} /> En Retiro hasta {t.fecha_apta_faeno}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                  <ShieldCheck size={10} /> Apto Faeno
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 m-0">
+                              Inicio: <strong>{t.fecha_inicio || t.fecha}</strong> · Producto base: <strong>{t.producto_nombre}</strong> · Aplicaciones: <strong>{doses.length}</strong> · Costo: <strong>Bs {t.costo_tratamiento?.toFixed(2)}</strong>
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openDoseForm(t)}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                            >
+                              <Plus size={13} /> + Registrar Nueva Dosis
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleTreatmentAccordion(t.id)}
+                              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <span>Ver Dosis / Aplicaciones</span>
+                              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Acordeón: Timeline de Dosis y Mini-formulario */}
+                        {isExpanded && (
+                          <div className="p-4 border-t border-slate-100 space-y-4 bg-white">
+                            {/* Mini-formulario para Nueva Dosis */}
+                            {doseFormTreatmentId === t.id && (
+                              <form
+                                onSubmit={(e) => handleAddDoseSubmit(e, t.id)}
+                                className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-3"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                                    <Syringe size={14} /> Nueva Aplicación / Dosis
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDoseFormTreatmentId(null)}
+                                    className="text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
+                                  >
+                                    Cerrar
+                                  </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Medicamento</label>
+                                    <select
+                                      value={doseForm.medicamento}
+                                      onChange={(e) => setDoseForm({ ...doseForm, medicamento: e.target.value })}
+                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                                    >
+                                      <option value="">{t.producto_nombre}</option>
+                                      {vetProducts.map((vp) => (
+                                        <option key={vp.id} value={vp.id}>
+                                          {vp.nombre} ({vp.dias_retiro}d retiro)
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Dosis Aplicada *</label>
+                                    <input
+                                      type="text"
+                                      required
+                                      placeholder="Ej. 10 ml IM"
+                                      value={doseForm.dosis_aplicada}
+                                      onChange={(e) => setDoseForm({ ...doseForm, dosis_aplicada: e.target.value })}
+                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Fecha Aplicación *</label>
+                                    <input
+                                      type="date"
+                                      required
+                                      value={doseForm.fecha_aplicacion}
+                                      onChange={(e) => setDoseForm({ ...doseForm, fecha_aplicacion: e.target.value })}
+                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Notas u observaciones de esta aplicación (opcional)"
+                                    value={doseForm.notas}
+                                    onChange={(e) => setDoseForm({ ...doseForm, notas: e.target.value })}
+                                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                                  />
+                                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer shrink-0">
+                                    <input
+                                      type="checkbox"
+                                      checked={doseForm.finalizar}
+                                      onChange={(e) => setDoseForm({ ...doseForm, finalizar: e.target.checked })}
+                                    />
+                                    Marcar tratamiento finalizado
+                                  </label>
+                                  <button
+                                    type="submit"
+                                    disabled={savingDose}
+                                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                                  >
+                                    {savingDose ? 'Guardando...' : 'Guardar Dosis'}
+                                  </button>
+                                </div>
+                              </form>
                             )}
-                          </td>
-                          <td className="py-3 px-3 font-bold text-gray-900 text-xs">Bs {t.costo_tratamiento?.toFixed(2)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+
+                            {/* Línea de Tiempo (Timeline) de Dosis */}
+                            <div className="relative pl-5 border-l-2 border-emerald-200 space-y-3">
+                              {doses.map((d, idx) => (
+                                <div key={d.id} className="relative">
+                                  <span className="absolute -left-[25px] top-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-xs" />
+                                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                                    <div>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs font-bold text-slate-900">
+                                          Dosis #{idx + 1}: {d.medicamento_nombre}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                          {d.dosis_aplicada}
+                                        </span>
+                                      </div>
+                                      {d.notas && <p className="text-[11px] text-slate-500 m-0 mt-0.5">{d.notas}</p>}
+                                    </div>
+                                    <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 shrink-0">
+                                      <Clock size={12} /> {d.fecha_aplicacion}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
