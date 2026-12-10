@@ -316,6 +316,9 @@ class LotViewSet(viewsets.ModelViewSet):
         if not prefijo:
             prefijo = f"{lot.codigo}-"
 
+        indice_masa = str(request.data.get('indice_masa') or '').strip()
+        origen_texto = f"Carga Masiva (Índice masa: {indice_masa})" if indice_masa else "Carga Masiva"
+
         today = timezone.localdate()
         owner = lot.owner or request.user
 
@@ -340,6 +343,7 @@ class LotViewSet(viewsets.ModelViewSet):
                     edad_meses=18,
                     peso_entrada=peso_promedio,
                     fecha_entrada=today,
+                    origen=origen_texto,
                     precio_compra=Decimal('0.00'),
                     estado='ACTIVO',
                     lote=lot,

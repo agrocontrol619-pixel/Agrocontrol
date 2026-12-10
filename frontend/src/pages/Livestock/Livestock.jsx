@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Search, Beef, Eye, QrCode, Printer } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Beef, Eye, QrCode, Printer, Layers, CheckCircle2 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { animalsService, lotsService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -29,6 +29,93 @@ export default function Livestock() {
   const [editingAnimal, setEditingAnimal] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [qrAnimal, setQrAnimal] = useState(null);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState('');
+  const [bulkResult, setBulkResult] = useState(null);
+  const [bulkForm, setBulkForm] = useState({
+    lote_id: '',
+    cantidad: '10',
+    peso_promedio: '350',
+    masa_total: '3500',
+    indice_masa: '',
+    raza: 'Nelore',
+    sexo: 'MACHO',
+    prefijo_arete: '',
+  });
+
+  const openBulkModal = () => {
+    setBulkError('');
+    setBulkResult(null);
+    const defaultLot = filterLote || (lots[0]?.id ? String(lots[0].id) : '');
+    setBulkForm({
+      lote_id: defaultLot,
+      cantidad: '10',
+      peso_promedio: '350',
+      masa_total: '3500',
+      indice_masa: '',
+      raza: 'Nelore',
+      sexo: 'MACHO',
+      prefijo_arete: '',
+    });
+    setShowBulkModal(true);
+  };
+
+  const handleBulkCantidadChange = (val) => {
+    const qty = Number(val) || 0;
+    const avg = Number(bulkForm.peso_promedio) || 0;
+    setBulkForm((f) => ({
+      ...f,
+      cantidad: val,
+      masa_total: qty > 0 && avg > 0 ? String(Math.round(qty * avg * 100) / 100) : '',
+    }));
+  };
+
+  const handleBulkAvgWeightChange = (val) => {
+    const avg = Number(val) || 0;
+    const qty = Number(bulkForm.cantidad) || 0;
+    setBulkForm((f) => ({
+      ...f,
+      peso_promedio: val,
+      masa_total: qty > 0 && avg > 0 ? String(Math.round(qty * avg * 100) / 100) : '',
+    }));
+  };
+
+  const handleBulkTotalWeightChange = (val) => {
+    const total = Number(val) || 0;
+    const qty = Number(bulkForm.cantidad) || 0;
+    setBulkForm((f) => ({
+      ...f,
+      masa_total: val,
+      peso_promedio: qty > 0 && total > 0 ? String(Math.round((total / qty) * 100) / 100) : f.peso_promedio,
+    }));
+  };
+
+  const handleBulkSubmit = async (e) => {
+    e.preventDefault();
+    if (!bulkForm.lote_id) {
+      setBulkError('Selecciona un lote de destino.');
+      return;
+    }
+    setBulkError('');
+    setBulkSaving(true);
+    try {
+      const res = await lotsService.bulkCreateAnimals(bulkForm.lote_id, {
+        cantidad: Number(bulkForm.cantidad),
+        peso_promedio: Number(bulkForm.peso_promedio),
+        indice_masa: bulkForm.indice_masa.trim(),
+        raza: bulkForm.raza,
+        sexo: bulkForm.sexo,
+        prefijo_arete: bulkForm.prefijo_arete.trim(),
+      });
+      setBulkResult(res.data);
+      fetchAnimals();
+    } catch (err) {
+      setBulkError(err.response?.data?.error || 'No se pudo completar la carga masiva por lote.');
+    } finally {
+      setBulkSaving(false);
+    }
+  };
 
   const fetchAnimals = async () => {
     setLoading(true);
@@ -101,13 +188,22 @@ export default function Livestock() {
         subtitle="Registro individual, trazabilidad y control histórico de bovinos"
         action={
           !isVeterinario && (
-            <button
-              id="btn-nuevo-animal"
-              className="btn btn-primary"
-              onClick={() => { setEditingAnimal(null); setShowModal(true); }}
-            >
-              <Plus size={18} /> Registrar Animal
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openBulkModal}
+                className="btn btn-outline flex items-center gap-1.5"
+              >
+                <Layers size={17} /> Carga Masiva por Lote
+              </button>
+              <button
+                id="btn-nuevo-animal"
+                className="btn btn-primary"
+                onClick={() => { setEditingAnimal(null); setShowModal(true); }}
+              >
+                <Plus size={18} /> Registrar Animal
+              </button>
+            </div>
           )
         }
       />
@@ -286,6 +382,222 @@ export default function Livestock() {
             <button className="btn btn-danger" onClick={handleDelete}>Sí, eliminar</button>
           </div>
         </div>
+      </Modal>
+
+      {/* Modal Carga Masiva por Lote + QR Automáticos */}
+      <Modal
+        isOpen={showBulkModal}
+        onClose={() => { setShowBulkModal(false); setBulkResult(null); }}
+        title="Carga Masiva de Ganado por Lote"
+        size="lg"
+      >
+        {!bulkResult ? (
+          <form onSubmit={handleBulkSubmit} className="flex flex-col gap-3">
+            <p className="text-xs text-gray-500">
+              Registra 5, 10 o más cabezas en un lote, ingresa su peso/masa promedio e índice de masa y genera sus aretes y códigos QR automáticamente.
+            </p>
+
+            {bulkError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {bulkError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Lote de destino *
+                </label>
+                <select
+                  required
+                  value={bulkForm.lote_id}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, lote_id: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="">Selecciona un lote...</option>
+                  {lots.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.codigo} - {l.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Cantidad de cabezas *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="500"
+                  required
+                  value={bulkForm.cantidad}
+                  onChange={(e) => handleBulkCantidadChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. 10"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Peso promedio c/u (kg) *
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  required
+                  value={bulkForm.peso_promedio}
+                  onChange={(e) => handleBulkAvgWeightChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. 350"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Masa total del lote (kg)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  value={bulkForm.masa_total}
+                  onChange={(e) => handleBulkTotalWeightChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. 3500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Índice de masa promedio
+                </label>
+                <input
+                  type="text"
+                  value={bulkForm.indice_masa}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, indice_masa: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. 3.5 / Óptimo"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Raza *
+                </label>
+                <select
+                  value={bulkForm.raza}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, raza: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="Nelore">Nelore</option>
+                  <option value="Angus">Angus</option>
+                  <option value="Brahman">Brahman</option>
+                  <option value="Brangus">Brangus</option>
+                  <option value="Hereford">Hereford</option>
+                  <option value="Criollo">Criollo</option>
+                  <option value="Mestizo">Mestizo / Cruza</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Sexo *
+                </label>
+                <select
+                  value={bulkForm.sexo}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, sexo: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="MACHO">Macho</option>
+                  <option value="HEMBRA">Hembra</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Prefijo de Arete (Opcional)
+                </label>
+                <input
+                  type="text"
+                  value={bulkForm.prefijo_arete}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, prefijo_arete: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. N- (N-001...)"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 mt-1">
+              <button
+                type="button"
+                onClick={() => setShowBulkModal(false)}
+                className="btn btn-outline"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={bulkSaving}
+                className="btn btn-primary"
+              >
+                {bulkSaving ? 'Generando...' : `Registrar ${bulkForm.cantidad || 0} Cabezas + QR`}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-emerald-900">
+              <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
+              <div className="text-xs">
+                <strong className="block text-sm">{bulkResult.message}</strong>
+                <span>Se generaron {bulkResult.aretes?.length || 0} aretes secuenciales con su código QR individual.</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[340px] overflow-y-auto p-1">
+              {(bulkResult.animales || []).map((a) => (
+                <div
+                  key={a.id}
+                  className="p-3 rounded-xl border border-dashed border-emerald-300 bg-white flex flex-col items-center text-center gap-1.5"
+                >
+                  <QRCode
+                    value={`${window.location.origin}/verificar/${encodeURIComponent(a.arete)}`}
+                    size={86}
+                    level="M"
+                  />
+                  <span className="text-xs font-black text-gray-900">#{a.arete}</span>
+                  <span className="text-[10px] text-gray-500 font-semibold">
+                    {a.raza} · {a.peso_entrada} kg
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn btn-outline flex items-center gap-1.5"
+              >
+                <Printer size={15} /> Imprimir QRs
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowBulkModal(false); setBulkResult(null); }}
+                className="btn btn-primary"
+              >
+                Listo
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* Modal Código QR */}
