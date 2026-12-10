@@ -522,18 +522,18 @@ export default function LotDetail() {
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowBulkModal(false)}
-                    className="btn btn-outline text-xs py-2 px-4"
+                    className="btn btn-outline w-full sm:w-auto min-h-[44px] text-xs py-2 px-4"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={bulkLoading}
-                    className="btn btn-primary text-xs py-2 px-4 cursor-pointer"
+                    className="btn btn-primary w-full sm:w-auto min-h-[44px] text-xs py-2 px-4 cursor-pointer"
                   >
                     {bulkLoading ? 'Registrando...' : 'Guardar Carga Masiva'}
                   </button>
@@ -553,8 +553,101 @@ export default function LotDetail() {
           </div>
         ) : (
           <>
-            {/* ── TABLA DE ANIMALES DEL LOTE ── */}
-            <div className="overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
+            {/* ── VISTA MÓVIL NATIVA (TARJETAS TÁCTILES) ── */}
+            <div className="mobile-card-feed md:hidden">
+              {animales.map((a) => {
+                const isAlive = a.status === 'ALIVE' || a.estado === 'ACTIVO';
+                const isSold = a.status === 'SOLD' || a.estado === 'VENDIDO';
+                const isDead = a.status === 'DEAD' || a.estado === 'MUERTO';
+
+                return (
+                  <div key={a.id} className="mobile-data-card">
+                    <div className="mobile-card-header">
+                      <Link
+                        to={`/animal/${a.arete}`}
+                        className="text-base font-extrabold text-emerald-800 flex items-center gap-1"
+                      >
+                        <span>#{a.arete}</span>
+                        <ArrowUpRight size={14} />
+                      </Link>
+                      {isAlive && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                          ● Vivo
+                        </span>
+                      )}
+                      {isSold && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
+                          ● Vendido
+                        </span>
+                      )}
+                      {isDead && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
+                          ● Muerto
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mobile-card-metrics">
+                      <div className="mobile-metric-item">
+                        <span className="mobile-metric-label">Raza</span>
+                        <span className="mobile-metric-val text-sm">{a.raza}</span>
+                      </div>
+                      <div className="mobile-metric-item">
+                        <span className="mobile-metric-label">Peso / GMD</span>
+                        <span className="mobile-metric-val text-sm">
+                          {a.peso_actual} kg{' '}
+                          {a.gmd_actual > 0 && (
+                            <span className="text-teal-700 font-mono text-xs">(+{a.gmd_actual})</span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(a.id, a.arete, 'ALIVE')}
+                        disabled={isAlive || updatingId === a.id}
+                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+                          isAlive
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 text-slate-700 active:bg-emerald-50'
+                        }`}
+                      >
+                        Vivo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(a.id, a.arete, 'SOLD')}
+                        disabled={isSold || updatingId === a.id}
+                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+                          isSold
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 text-slate-700 active:bg-blue-50'
+                        }`}
+                      >
+                        Vendido
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(a.id, a.arete, 'DEAD')}
+                        disabled={isDead || updatingId === a.id}
+                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+                          isDead
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-slate-100 text-slate-700 active:bg-rose-50'
+                        }`}
+                      >
+                        Baja
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ── TABLA DE ANIMALES DEL LOTE (ESCRITORIO) ── */}
+            <div className="hidden md:block overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
               <table className="w-full text-left text-xs sm:text-sm min-w-[560px]">
                 <thead>
                   <tr className="text-[10px] uppercase font-bold text-gray-400 border-b border-gray-100">

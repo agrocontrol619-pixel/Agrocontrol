@@ -416,8 +416,44 @@ export default function AnimalHistory() {
                   <span className="text-xs text-gray-400">Peso inicial al ingreso: {animal.peso_entrada} kg</span>
                 </div>
               ) : (
-                <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-                  <table className="w-full text-left text-sm min-w-[520px]">
+                <>
+                  {/* Vista móvil nativa de pesajes */}
+                  <div className="mobile-card-feed md:hidden">
+                    {pesajes.map((p) => {
+                      const cumpleMeta = p.gmd !== null && p.gmd >= p.meta_gmd;
+                      return (
+                        <div key={p.id} className="mobile-data-card">
+                          <div className="mobile-card-header">
+                            <span className="text-sm font-bold text-slate-800">{p.fecha}</span>
+                            {p.gmd !== null ? (
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                cumpleMeta ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                              }`}>
+                                {cumpleMeta ? '✓ Meta' : '↓ Bajo'}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mobile-card-metrics">
+                            <div className="mobile-metric-item">
+                              <span className="mobile-metric-label">Peso Actual</span>
+                              <span className="mobile-metric-val">{p.peso_actual} kg</span>
+                            </div>
+                            <div className="mobile-metric-item">
+                              <span className="mobile-metric-label">Ganancia / GMD</span>
+                              <span className="mobile-metric-val text-emerald-700">
+                                {p.ganancia_peso ? `+${p.ganancia_peso} kg` : '—'}{' '}
+                                {p.gmd !== null && <span className="font-mono text-xs">(+{p.gmd})</span>}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Vista tabla escritorio */}
+                  <div className="hidden md:block overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+                    <table className="w-full text-left text-sm min-w-[520px]">
                     <thead>
                       <tr className="text-xs uppercase font-bold text-gray-400">
                         <th className="py-2.5 px-3 pb-3">Fecha</th>
@@ -455,6 +491,7 @@ export default function AnimalHistory() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           )}
@@ -519,18 +556,18 @@ export default function AnimalHistory() {
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
                             <button
                               type="button"
                               onClick={() => openDoseForm(t)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                              className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
                             >
-                              <Plus size={13} /> + Registrar Nueva Dosis
+                              <Plus size={14} /> + Registrar Nueva Dosis
                             </button>
                             <button
                               type="button"
                               onClick={() => toggleTreatmentAccordion(t.id)}
-                              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                              className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                             >
                               <span>Ver Dosis / Aplicaciones</span>
                               {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
