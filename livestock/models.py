@@ -13,7 +13,7 @@ class Animal(models.Model):
 
     arete = models.CharField(max_length=50, unique=True, verbose_name="ID / Arete")
     raza = models.CharField(max_length=50, verbose_name="Raza / Cruce")
-    sexo = models.CharField(max_length=20, default='Macho', blank=True, verbose_name="Sexo")
+    sexo = models.CharField(max_length=20, blank=True, default='Macho', verbose_name="Sexo")
     edad_meses = models.PositiveIntegerField(verbose_name="Edad aproximada (meses)")
     peso_entrada = models.DecimalField(max_digits=7, decimal_places=2, verbose_name="Peso de entrada (kg)")
     fecha_entrada = models.DateField()

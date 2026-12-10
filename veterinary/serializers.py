@@ -2,6 +2,18 @@ from rest_framework import serializers
 from .models import VeterinaryProduct, Treatment, TreatmentDose
 
 
+class TreatmentDoseSerializer(serializers.ModelSerializer):
+    producto_nombre = serializers.CharField(source='medicamento.nombre', read_only=True)
+    medicamento_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TreatmentDose
+        fields = '__all__'
+        read_only_fields = ['tratamiento', 'created_at']
+
+    def get_medicamento_display(self, obj):
+        return obj.medicamento_nombre or (obj.medicamento.nombre if obj.medicamento else 'N/A')
+
 class VeterinaryProductSerializer(serializers.ModelSerializer):
     porcentaje_stock = serializers.SerializerMethodField()
     stock_critico = serializers.SerializerMethodField()
@@ -20,37 +32,17 @@ class VeterinaryProductSerializer(serializers.ModelSerializer):
     def get_stock_critico(self, obj):
         return float(obj.stock_actual or 0) <= float(obj.stock_minimo or 0)
 
-
-class TreatmentDoseSerializer(serializers.ModelSerializer):
-    medicamento_display = serializers.SerializerMethodField()
-    dias_retiro_medicamento = serializers.SerializerMethodField()
-
-    class Meta:
-        model = TreatmentDose
-        fields = '__all__'
-
-    def get_medicamento_display(self, obj):
-        if obj.medicamento:
-            return obj.medicamento.nombre
-        return obj.medicamento_nombre or 'Medicamento'
-
-    def get_dias_retiro_medicamento(self, obj):
-        if obj.medicamento:
-            return obj.medicamento.dias_retiro
-        return 0
-
-
 class TreatmentSerializer(serializers.ModelSerializer):
     producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
     principio_activo = serializers.CharField(source='producto.principio_activo', read_only=True)
     dias_retiro = serializers.SerializerMethodField()
+    enfermedad_o_motivo = serializers.CharField(source='diagnostico', read_only=True)
+    dosis_aplicadas = TreatmentDoseSerializer(many=True, read_only=True)
     animal_arete = serializers.CharField(source='animal.arete', read_only=True)
     lote_id = serializers.IntegerField(source='animal.lote_id', read_only=True)
     lote_nombre = serializers.CharField(source='animal.lote.nombre', read_only=True)
     cuarentena_activa = serializers.SerializerMethodField()
     tratamiento_estado = serializers.SerializerMethodField()
-    en_retiro = serializers.SerializerMethodField()
-    dosis_aplicadas = TreatmentDoseSerializer(many=True, read_only=True)
 
     class Meta:
         model = Treatment
@@ -58,10 +50,6 @@ class TreatmentSerializer(serializers.ModelSerializer):
 
     def get_dias_retiro(self, obj):
         return obj.get_effective_retiro_days()
-
-    def get_en_retiro(self, obj):
-        from django.utils import timezone
-        return bool(obj.fecha_apta_faeno and obj.fecha_apta_faeno > timezone.localdate())
 
     def get_cuarentena_activa(self, obj):
         if not obj.en_cuarentena:
@@ -72,9 +60,7 @@ class TreatmentSerializer(serializers.ModelSerializer):
         return obj.fecha_fin_cuarentena >= timezone.localdate()
 
     def get_tratamiento_estado(self, obj):
-        if obj.estado == 'FINALIZADO':
-            return 'FINALIZADO'
         if not obj.fecha_fin_tratamiento:
-            return obj.estado or 'EN_CURSO'
+            return 'SIN_DURACION'
         from django.utils import timezone
         return 'FINALIZADO' if timezone.localdate() >= obj.fecha_fin_tratamiento else 'EN_CURSO'

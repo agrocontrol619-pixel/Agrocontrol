@@ -263,7 +263,6 @@ class AnimalHistoryView(APIView):
                 animal = Animal.objects.select_related('lote').prefetch_related(
                     'pesajes',
                     'tratamientos__producto',
-                    'tratamientos__dosis_aplicadas__medicamento',
                     'costos_adicionales__categoria'
                 ).filter(id=int(arete)).first()
             else:
@@ -273,7 +272,6 @@ class AnimalHistoryView(APIView):
                 animal = Animal.objects.select_related('lote').prefetch_related(
                     'pesajes',
                     'tratamientos__producto',
-                    'tratamientos__dosis_aplicadas__medicamento',
                     'costos_adicionales__categoria'
                 ).get(arete=arete)
         except Animal.DoesNotExist:
@@ -328,12 +326,8 @@ class AnimalHistoryView(APIView):
             } for p in pesajes_list
         ]
 
-        # 3. Tratamientos sanitarios agrupados con sus dosis
-        tratamientos_list = list(
-            animal.tratamientos.select_related('producto')
-            .prefetch_related('dosis_aplicadas__medicamento')
-            .order_by('-fecha', '-id')
-        )
+        # 3. Tratamientos sanitarios
+        tratamientos_list = list(animal.tratamientos.select_related('producto').prefetch_related('dosis_aplicadas', 'dosis_aplicadas__medicamento').order_by('-fecha', '-id'))
         tratamientos_data = [
             {
                 'id': t.id,
@@ -341,8 +335,8 @@ class AnimalHistoryView(APIView):
                 'fecha_inicio': t.fecha_inicio or t.fecha,
                 'diagnostico': t.diagnostico,
                 'enfermedad_o_motivo': t.enfermedad_o_motivo or t.diagnostico,
+                'estado': t.estado,
                 'sintomatologia': t.sintomatologia,
-                'estado': 'FINALIZADO' if (t.estado == 'FINALIZADO' or (t.fecha_fin_tratamiento and timezone.localdate() >= t.fecha_fin_tratamiento)) else 'EN_CURSO',
                 'producto_id': t.producto_id,
                 'producto_nombre': t.producto.nombre if t.producto else 'N/A',
                 'principio_activo': t.producto.principio_activo if t.producto else '',
@@ -356,13 +350,13 @@ class AnimalHistoryView(APIView):
                 'dosis_aplicadas': [
                     {
                         'id': d.id,
-                        'medicamento': d.medicamento_id,
-                        'medicamento_nombre': d.medicamento.nombre if d.medicamento else (d.medicamento_nombre or (t.producto.nombre if t.producto else 'Medicamento')),
+                        'medicamento_id': d.medicamento_id,
+                        'medicamento': d.medicamento_nombre or (d.medicamento.nombre if d.medicamento else 'N/A'),
                         'dosis_aplicada': d.dosis_aplicada,
-                        'fecha_aplicacion': d.fecha_aplicacion,
+                        'fecha_aplicacion': str(d.fecha_aplicacion),
                         'notas': d.notas,
                     }
-                    for d in t.dosis_aplicadas.all()
+                    for d in t.dosis_aplicadas.all().order_by('fecha_aplicacion', 'id')
                 ],
             } for t in tratamientos_list
         ]

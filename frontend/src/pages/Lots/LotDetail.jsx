@@ -19,12 +19,13 @@ export default function LotDetail() {
   const [toastMsg, setToastMsg] = useState(null);
   const [showMapModal, setShowMapModal] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState('');
   const [bulkForm, setBulkForm] = useState({
     cantidad: '10',
     peso_promedio: '350',
     raza: 'Nelore',
-    sexo: 'Macho',
+    sexo: 'MACHO',
     prefijo_arete: '',
   });
 
@@ -83,9 +84,10 @@ export default function LotDetail() {
     }
   };
 
-  const handleBulkSubmit = async (e) => {
+  const handleBulkCreate = async (e) => {
     e.preventDefault();
-    setBulkLoading(true);
+    setBulkError('');
+    setBulkSaving(true);
     try {
       const payload = {
         cantidad: Number(bulkForm.cantidad),
@@ -96,15 +98,20 @@ export default function LotDetail() {
       };
       const res = await lotsService.bulkCreateAnimals(id, payload);
       setShowBulkModal(false);
-      setBulkForm({ cantidad: '10', peso_promedio: '350', raza: 'Nelore', sexo: 'Macho', prefijo_arete: '' });
+      setBulkForm({
+        cantidad: '10',
+        peso_promedio: '350',
+        raza: 'Nelore',
+        sexo: 'MACHO',
+        prefijo_arete: '',
+      });
       setToastMsg(res.data?.message || `Se han registrado ${payload.cantidad} animales exitosamente`);
       setTimeout(() => setToastMsg(null), 4000);
       await fetchLotStats();
     } catch (err) {
-      console.error('Error en carga masiva:', err);
-      alert(err.response?.data?.error || 'No se pudo completar la carga masiva de animales.');
+      setBulkError(err.response?.data?.error || 'No se pudo completar la carga masiva.');
     } finally {
-      setBulkLoading(false);
+      setBulkSaving(false);
     }
   };
 
@@ -401,9 +408,137 @@ export default function LotDetail() {
         </div>
       )}
 
+      {/* ── MODAL CARGA MASIVA DE ANIMALES ── */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 border border-slate-100">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Carga Masiva de Animales</h3>
+                <p className="text-xs text-slate-500">
+                  Registra un lote completo con aretes secuenciales automáticos en <strong>{lote.codigo}</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBulkModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {bulkError && (
+              <div className="mb-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {bulkError}
+              </div>
+            )}
+
+            <form onSubmit={handleBulkCreate} className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Cantidad *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="500"
+                    required
+                    value={bulkForm.cantidad}
+                    onChange={(e) => setBulkForm((f) => ({ ...f, cantidad: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ej. 10"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Peso Promedio (kg) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    required
+                    value={bulkForm.peso_promedio}
+                    onChange={(e) => setBulkForm((f) => ({ ...f, peso_promedio: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ej. 350"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Raza *
+                  </label>
+                  <select
+                    value={bulkForm.raza}
+                    onChange={(e) => setBulkForm((f) => ({ ...f, raza: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="Nelore">Nelore</option>
+                    <option value="Angus">Angus</option>
+                    <option value="Brahman">Brahman</option>
+                    <option value="Brangus">Brangus</option>
+                    <option value="Hereford">Hereford</option>
+                    <option value="Criollo">Criollo</option>
+                    <option value="Mestizo">Mestizo / Cruza</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Sexo *
+                  </label>
+                  <select
+                    value={bulkForm.sexo}
+                    onChange={(e) => setBulkForm((f) => ({ ...f, sexo: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="MACHO">Macho</option>
+                    <option value="HEMBRA">Hembra</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  Prefijo de Arete (Opcional)
+                </label>
+                <input
+                  type="text"
+                  value={bulkForm.prefijo_arete}
+                  onChange={(e) => setBulkForm((f) => ({ ...f, prefijo_arete: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder={`Ej. N- (genera N-001, N-002...)`}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 mt-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkSaving}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  {bulkSaving ? 'Registrando...' : `Registrar ${bulkForm.cantidad || 0} Animales`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ── C. LISTA DE ANIMALES DEL LOTE ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 flex flex-col">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-2 border-b border-gray-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
           <div>
             <h2 className="text-sm sm:text-base font-black text-gray-900 tracking-tight">
               Animales Asignados al Lote
@@ -413,135 +548,29 @@ export default function LotDetail() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
               {animales.length} cabezas
             </span>
             <Link
               to="/livestock"
-              className="btn btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-bold transition-all"
             >
-              <Plus size={14} /> Nuevo Animal
+              Nuevo Animal
             </Link>
             <button
               type="button"
-              onClick={() => setShowBulkModal(true)}
-              className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
+              onClick={() => {
+                setBulkError('');
+                setShowBulkModal(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
-              <Layers size={14} /> + Carga Masiva
+              <Plus size={14} />
+              Carga Masiva
             </button>
           </div>
         </div>
-
-        {/* Modal de Carga Masiva de Animales */}
-        {showBulkModal && (
-          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 m-0">Carga Masiva de Animales</h3>
-                  <p className="text-xs text-slate-500 m-0">Registrar lote completo en {lote.nombre}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowBulkModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <form onSubmit={handleBulkSubmit} className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Cantidad de animales *</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="500"
-                      required
-                      value={bulkForm.cantidad}
-                      onChange={(e) => setBulkForm({ ...bulkForm, cantidad: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Peso Promedio (kg) *</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="1"
-                      required
-                      value={bulkForm.peso_promedio}
-                      onChange={(e) => setBulkForm({ ...bulkForm, peso_promedio: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Raza *</label>
-                    <select
-                      value={bulkForm.raza}
-                      onChange={(e) => setBulkForm({ ...bulkForm, raza: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"
-                    >
-                      <option value="Nelore">Nelore</option>
-                      <option value="Brahman">Brahman</option>
-                      <option value="Angus">Angus</option>
-                      <option value="Brangus">Brangus</option>
-                      <option value="Gyr">Gyr</option>
-                      <option value="Criollo">Criollo</option>
-                      <option value="Mestizo">Mestizo</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Sexo *</label>
-                    <select
-                      value={bulkForm.sexo}
-                      onChange={(e) => setBulkForm({ ...bulkForm, sexo: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"
-                    >
-                      <option value="Macho">Macho</option>
-                      <option value="Hembra">Hembra</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Prefijo de Arete <span className="text-slate-400 font-normal">(Opcional, ej. N-)</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={`Ej. N- (por defecto ${lote.codigo}-)`}
-                    value={bulkForm.prefijo_arete}
-                    onChange={(e) => setBulkForm({ ...bulkForm, prefijo_arete: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-
-                <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowBulkModal(false)}
-                    className="btn btn-outline w-full sm:w-auto min-h-[44px] text-xs py-2 px-4"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={bulkLoading}
-                    className="btn btn-primary w-full sm:w-auto min-h-[44px] text-xs py-2 px-4 cursor-pointer"
-                  >
-                    {bulkLoading ? 'Registrando...' : 'Guardar Carga Masiva'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
 
         {animales.length === 0 ? (
           <div className="text-center py-10 text-gray-400 flex flex-col items-center gap-2">
@@ -553,101 +582,8 @@ export default function LotDetail() {
           </div>
         ) : (
           <>
-            {/* ── VISTA MÓVIL NATIVA (TARJETAS TÁCTILES) ── */}
-            <div className="mobile-card-feed md:hidden">
-              {animales.map((a) => {
-                const isAlive = a.status === 'ALIVE' || a.estado === 'ACTIVO';
-                const isSold = a.status === 'SOLD' || a.estado === 'VENDIDO';
-                const isDead = a.status === 'DEAD' || a.estado === 'MUERTO';
-
-                return (
-                  <div key={a.id} className="mobile-data-card">
-                    <div className="mobile-card-header">
-                      <Link
-                        to={`/animal/${a.arete}`}
-                        className="text-base font-extrabold text-emerald-800 flex items-center gap-1"
-                      >
-                        <span>#{a.arete}</span>
-                        <ArrowUpRight size={14} />
-                      </Link>
-                      {isAlive && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                          ● Vivo
-                        </span>
-                      )}
-                      {isSold && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
-                          ● Vendido
-                        </span>
-                      )}
-                      {isDead && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
-                          ● Muerto
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mobile-card-metrics">
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Raza</span>
-                        <span className="mobile-metric-val text-sm">{a.raza}</span>
-                      </div>
-                      <div className="mobile-metric-item">
-                        <span className="mobile-metric-label">Peso / GMD</span>
-                        <span className="mobile-metric-val text-sm">
-                          {a.peso_actual} kg{' '}
-                          {a.gmd_actual > 0 && (
-                            <span className="text-teal-700 font-mono text-xs">(+{a.gmd_actual})</span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(a.id, a.arete, 'ALIVE')}
-                        disabled={isAlive || updatingId === a.id}
-                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
-                          isAlive
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-100 text-slate-700 active:bg-emerald-50'
-                        }`}
-                      >
-                        Vivo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(a.id, a.arete, 'SOLD')}
-                        disabled={isSold || updatingId === a.id}
-                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
-                          isSold
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-slate-100 text-slate-700 active:bg-blue-50'
-                        }`}
-                      >
-                        Vendido
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(a.id, a.arete, 'DEAD')}
-                        disabled={isDead || updatingId === a.id}
-                        className={`min-h-[40px] rounded-xl text-xs font-bold transition-all ${
-                          isDead
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-slate-100 text-slate-700 active:bg-rose-50'
-                        }`}
-                      >
-                        Baja
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* ── TABLA DE ANIMALES DEL LOTE (ESCRITORIO) ── */}
-            <div className="hidden md:block overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
+            {/* ── TABLA DE ANIMALES DEL LOTE ── */}
+            <div className="overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
               <table className="w-full text-left text-xs sm:text-sm min-w-[560px]">
                 <thead>
                   <tr className="text-[10px] uppercase font-bold text-gray-400 border-b border-gray-100">
