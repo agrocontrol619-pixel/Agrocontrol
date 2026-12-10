@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated, AllowAny, IsAdminUser
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -128,3 +128,17 @@ class UserViewSet(viewsets.ModelViewSet):
         user.is_active = False
         user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ClearOperationalDataView(APIView):
+    """
+    POST /api/admin/clear-operational-data/
+    Exclusivo para superusuarios/administradores: vacía los datos operativos
+    manteniendo usuarios, roles y categorías.
+    """
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def post(self, request):
+        from livestock.management.commands.clear_operational_data import wipe_operational_data
+        counts = wipe_operational_data()
+        return Response({'status': 'cleared', 'deleted': counts})
