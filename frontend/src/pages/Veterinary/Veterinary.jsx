@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Plus, Trash2, Stethoscope, AlertTriangle, ShieldAlert, ShieldCheck, Activity, Search, CheckCircle2
+  Plus, Trash2, Stethoscope, AlertTriangle, ShieldAlert, ShieldCheck, Activity, Search, CheckCircle2, Syringe
 } from 'lucide-react';
 import { veterinaryService, animalsService, lotsService } from '../../services/api';
 import Modal from '../../components/Modal';
@@ -26,6 +26,51 @@ export default function Veterinary() {
   const [showModal, setShowModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [isolatingDiag, setIsolatingDiag] = useState(null);
+  const [doseTarget, setDoseTarget] = useState(null);
+  const [doseSaving, setDoseSaving] = useState(false);
+  const [doseError, setDoseError] = useState('');
+  const [doseForm, setDoseForm] = useState({
+    medicamento_nombre: '',
+    dosis_aplicada: '',
+    fecha_aplicacion: new Date().toISOString().split('T')[0],
+    notas: '',
+    marcar_finalizado: false,
+  });
+
+  const openDoseModal = (t) => {
+    setDoseError('');
+    setDoseTarget(t);
+    setDoseForm({
+      medicamento_nombre: t.producto_nombre || '',
+      dosis_aplicada: t.dosis || '',
+      fecha_aplicacion: new Date().toISOString().split('T')[0],
+      notas: '',
+      marcar_finalizado: false,
+    });
+  };
+
+  const handleSaveDose = async (e) => {
+    e.preventDefault();
+    if (!doseTarget) return;
+    setDoseError('');
+    setDoseSaving(true);
+    try {
+      await veterinaryService.addDose(doseTarget.id, {
+        producto: doseTarget.producto || undefined,
+        medicamento_nombre: doseForm.medicamento_nombre,
+        dosis_aplicada: doseForm.dosis_aplicada,
+        fecha_aplicacion: doseForm.fecha_aplicacion,
+        notas: doseForm.notas,
+        estado: doseForm.marcar_finalizado ? 'FINALIZADO' : 'EN_CURSO',
+      });
+      setDoseTarget(null);
+      await fetchTreatments();
+    } catch (err) {
+      setDoseError(err.response?.data?.error || 'No se pudo registrar la nueva dosis.');
+    } finally {
+      setDoseSaving(false);
+    }
+  };
 
   const fetchTreatments = async () => {
     setLoading(true);
@@ -358,6 +403,7 @@ export default function Veterinary() {
                   <th>Apto Faeno</th>
                   <th>Estado Sanitario</th>
                   <th>Costo</th>
+                  <th>Seguimiento</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -408,6 +454,21 @@ export default function Veterinary() {
                         </div>
                       </td>
                       <td className="font-semibold">{t.costo_treatment || t.costo_tratamiento} Bs</td>
+                      <td>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-[11px] font-semibold text-gray-500">
+                            {(t.dosis_aplicadas?.length || 1)} {(t.dosis_aplicadas?.length || 1) === 1 ? 'dosis' : 'dosis'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openDoseModal(t)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            title="Agregar nueva dosis o aplicación a este tratamiento"
+                          >
+                            <Plus size={12} /> Nueva Dosis
+                          </button>
+                        </div>
+                      </td>
                       <td>
                         <div className="flex items-center gap-1">
                           <button
@@ -461,6 +522,111 @@ export default function Veterinary() {
           onSave={handleSave}
           onCancel={() => setShowModal(false)}
         />
+      </Modal>
+
+      {/* Modal Nueva Dosis / Seguimiento */}
+      <Modal
+        isOpen={!!doseTarget}
+        onClose={() => setDoseTarget(null)}
+        title={doseTarget ? `Nueva Dosis · Arete ${doseTarget.animal_arete}` : 'Nueva Dosis'}
+        size="md"
+      >
+        {doseTarget && (
+          <form onSubmit={handleSaveDose} className="flex flex-col gap-3">
+            <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900">
+              <strong>Tratamiento:</strong> {doseTarget.diagnostico} · <strong>Retiro actual:</strong> {doseTarget.fecha_apta_faeno || 'Inmediato'}
+            </div>
+
+            {doseError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {doseError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                Medicamento *
+              </label>
+              <input
+                type="text"
+                required
+                value={doseForm.medicamento_nombre}
+                onChange={(e) => setDoseForm((f) => ({ ...f, medicamento_nombre: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="Ej. Ivermectina 3.15%"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Dosis aplicada *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={doseForm.dosis_aplicada}
+                  onChange={(e) => setDoseForm((f) => ({ ...f, dosis_aplicada: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ej. 1 ml / 50 kg"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  Fecha de aplicación *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={doseForm.fecha_aplicacion}
+                  onChange={(e) => setDoseForm((f) => ({ ...f, fecha_aplicacion: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                Notas clínicas (opcional)
+              </label>
+              <input
+                type="text"
+                value={doseForm.notas}
+                onChange={(e) => setDoseForm((f) => ({ ...f, notas: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="Observaciones de esta aplicación..."
+              />
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={doseForm.marcar_finalizado}
+                onChange={(e) => setDoseForm((f) => ({ ...f, marcar_finalizado: e.target.checked }))}
+                className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              Marcar tratamiento como Finalizado
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setDoseTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={doseSaving}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-60 cursor-pointer"
+              >
+                <Syringe size={14} />
+                {doseSaving ? 'Guardando...' : 'Guardar Nueva Dosis'}
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Modal Confirmar Eliminación */}
