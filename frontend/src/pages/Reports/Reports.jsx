@@ -659,7 +659,6 @@ export default function Reports() {
                       <th>Peso Promedio</th>
                       <th>Consumo Alimento</th>
                       <th>Ganancia Acumulada</th>
-                      <th>ICA (kg alim / kg carne)</th>
                       <th>Costo Alimento</th>
                     </tr>
                   </thead>
@@ -673,13 +672,6 @@ export default function Reports() {
                           <td><strong>{Number(wInfo?.peso_promedio || 0).toFixed(2)} kg</strong></td>
                           <td>{Number(row.consumo_kg || 0).toLocaleString('es-BO')} kg</td>
                           <td style={{ color: '#059669', fontWeight: 600 }}>+{Number(row.ganancia_kg || 0).toLocaleString('es-BO')} kg</td>
-                          <td>
-                            {row.ica !== null ? (
-                              <span className="badge badge-green">{Number(row.ica).toFixed(2)} : 1</span>
-                            ) : (
-                              <span className="badge badge-gray">Sin datos</span>
-                            )}
-                          </td>
                           <td>Bs. {Number(row.costo_alimentacion || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })}</td>
                         </tr>
                       );
