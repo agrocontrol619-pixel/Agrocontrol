@@ -306,79 +306,7 @@ export default function WeighingLotDetail() {
               </Link>
             </div>
           ) : (
-            <>
-              {/* ── VISTA MÓVIL NATIVA DE PESAJE ── */}
-              <div className="mobile-card-feed md:hidden">
-                {animales.map((a) => {
-                  const currentEntered = newWeights[a.id] || '';
-                  const hasInput = currentEntered !== '' && !isNaN(Number(currentEntered)) && Number(currentEntered) > 0;
-                  const diffWithLast = hasInput ? parseFloat(currentEntered) - a.ultimo_peso : null;
-
-                  return (
-                    <div key={a.id} className="mobile-data-card">
-                      <div className="mobile-card-header">
-                        <Link
-                          to={`/animal/${a.arete}`}
-                          className="text-base font-extrabold text-emerald-800 flex items-center gap-1"
-                        >
-                          <span>#{a.arete}</span>
-                          <ArrowUpRight size={14} />
-                        </Link>
-                        <span className="text-xs font-semibold text-slate-500">{a.raza}</span>
-                      </div>
-
-                      <div className="mobile-card-metrics">
-                        <div className="mobile-metric-item">
-                          <span className="mobile-metric-label">Último Peso</span>
-                          <span className="mobile-metric-val">{a.ultimo_peso} kg</span>
-                        </div>
-                        <div className="mobile-metric-item">
-                          <span className="mobile-metric-label">GMD Actual</span>
-                          <span className="mobile-metric-val text-teal-700 font-mono">
-                            {a.gmd_actual > 0 ? `+${a.gmd_actual} kg/d` : '—'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-1">
-                        <input
-                          type="number"
-                          step="0.5"
-                          min="50"
-                          inputMode="decimal"
-                          placeholder="Peso nuevo (kg)"
-                          value={currentEntered}
-                          onChange={(e) => handleWeightInputChange(a.id, e.target.value)}
-                          className={`flex-1 min-h-[44px] px-3 rounded-xl border text-base font-bold text-center ${
-                            hasInput ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950' : 'border-gray-200 bg-white'
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSingle(a)}
-                          disabled={!hasInput || savingId === a.id}
-                          className={`min-h-[44px] px-4 rounded-xl text-xs font-bold shrink-0 ${
-                            hasInput
-                              ? 'bg-emerald-600 text-white shadow-sm cursor-pointer'
-                              : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
-                          }`}
-                        >
-                          {savingId === a.id ? <RefreshCw size={14} className="animate-spin" /> : 'Guardar'}
-                        </button>
-                      </div>
-
-                      {diffWithLast !== null && (
-                        <p className={`text-xs font-bold m-0 ${diffWithLast >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                          Diferencia: {diffWithLast > 0 ? `+${diffWithLast.toFixed(1)}` : diffWithLast.toFixed(1)} kg
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* ── TABLA ESCRITORIO ── */}
-              <div className="hidden md:block overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
+            <div className="overflow-x-auto -mx-3 sm:-mx-4 px-3 sm:px-4">
               <table className="w-full text-left text-xs sm:text-sm min-w-[540px]">
                 <thead>
                   <tr className="text-[10px] uppercase font-bold text-gray-400 border-b border-gray-100">
@@ -501,8 +429,7 @@ export default function WeighingLotDetail() {
                   })}
                 </tbody>
               </table>
-              </div>
-            </>
+            </div>
           )}
         </div>
 
