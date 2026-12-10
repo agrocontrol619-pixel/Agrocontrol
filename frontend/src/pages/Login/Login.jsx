@@ -50,8 +50,15 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await login(username, password);
-      navigate('/dashboard');
+      const res = await login(username, password);
+      const roleStr = String(res?.data?.user?.role || '').trim().toUpperCase();
+      if (roleStr === 'COMERCIALIZADOR' || roleStr === 'COMERCIAL') {
+        navigate('/dashboard-comercial');
+      } else if (roleStr === 'VETERINARIO') {
+        navigate('/dashboard-veterinario');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
       setError('Usuario o contraseña incorrectos. Por favor, intenta de nuevo.');
     } finally {
