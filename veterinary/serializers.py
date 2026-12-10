@@ -39,6 +39,7 @@ class TreatmentSerializer(serializers.ModelSerializer):
     enfermedad_o_motivo = serializers.CharField(source='diagnostico', read_only=True)
     dosis_aplicadas = TreatmentDoseSerializer(many=True, read_only=True)
     animal_arete = serializers.CharField(source='animal.arete', read_only=True)
+    animal_estado = serializers.CharField(source='animal.estado', read_only=True)
     lote_id = serializers.IntegerField(source='animal.lote_id', read_only=True)
     lote_nombre = serializers.CharField(source='animal.lote.nombre', read_only=True)
     cuarentena_activa = serializers.SerializerMethodField()

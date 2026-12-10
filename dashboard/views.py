@@ -25,12 +25,12 @@ class DashboardStatsView(APIView):
         user = request.user
         ganadero = is_ganadero_user(user)
 
-        active_animals = Animal.objects.filter(estado='ACTIVO')
+        active_animals = Animal.objects.filter(estado__in=['ACTIVO', 'ALIVE'])
         active_lots = Lot.objects.filter(estado='ACTIVO')
-        weighings_qs = Weighing.objects.all()
+        weighings_qs = Weighing.objects.filter(animal__estado__in=['ACTIVO', 'ALIVE'])
         feeding_qs = FeedingRecord.objects.all()
         costs_qs = CostRecord.objects.all()
-        treatments_qs = Treatment.objects.all()
+        treatments_qs = Treatment.objects.filter(animal__estado__in=['ACTIVO', 'ALIVE'])
 
         if ganadero:
             active_animals = active_animals.filter(Q(owner=user) | Q(lote__owner=user))

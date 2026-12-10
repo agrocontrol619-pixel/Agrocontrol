@@ -29,6 +29,7 @@ class NotificationsView(APIView):
 
         # 1. Alertas de período de retiro que finalizan hoy o en los próximos 3 días
         upcoming_end = Treatment.objects.filter(
+            animal__estado__in=['ACTIVO', 'ALIVE'],
             fecha_apta_faeno__gte=today,
             fecha_apta_faeno__lte=today + timedelta(days=3)
         ).select_related('animal', 'producto')
@@ -54,6 +55,7 @@ class NotificationsView(APIView):
 
         # 2. Alertas de animales actualmente en retiro
         active_withdrawals = Treatment.objects.filter(
+            animal__estado__in=['ACTIVO', 'ALIVE'],
             fecha_apta_faeno__gt=today + timedelta(days=3)
         ).select_related('animal', 'producto')[:5]
         for t in active_withdrawals:

@@ -111,9 +111,12 @@ export default function DashboardVeterinario() {
   weekAgoDate.setDate(weekAgoDate.getDate() - 7);
   const weekAgo = weekAgoDate.toISOString().split('T')[0];
 
-  const activeTreatments = treatments.filter((t) => (t.fecha_apta_faeno || '') > today);
+  const activeOnlyTreatments = treatments.filter(
+    (t) => !t.animal_estado || ['ACTIVO', 'ALIVE'].includes(t.animal_estado)
+  );
+  const activeTreatments = activeOnlyTreatments.filter((t) => (t.fecha_apta_faeno || '') > today);
   const uniqueAnimalsInTreatment = new Set(activeTreatments.map((t) => t.animal)).size;
-  const completedThisWeek = treatments.filter(
+  const completedThisWeek = activeOnlyTreatments.filter(
     (t) => (t.fecha_apta_faeno || '') <= today && (t.fecha_apta_faeno || '') >= weekAgo
   ).length;
   const lowStockProducts = products.filter(
@@ -121,7 +124,7 @@ export default function DashboardVeterinario() {
   );
 
   // Animales que requieren atención hoy: retiros activos o próximos a concluir
-  const attentionList = treatments
+  const attentionList = activeOnlyTreatments
     .filter((t) => (t.fecha_apta_faeno || '') >= today)
     .sort((a, b) => (a.fecha_apta_faeno || '').localeCompare(b.fecha_apta_faeno || ''));
 
