@@ -802,6 +802,24 @@ export default function Reports() {
                     <span className="kpi-amount">{healthData.en_retiro_count} cabezas</span>
                     <span className="kpi-meta">Bloqueados temporalmente para faeno</span>
                   </div>
+
+                  <div className={`financial-kpi-card ${healthData.enfermos_count > 0 ? 'kpi-costs' : 'kpi-profit'}`}>
+                    <div className="kpi-label-row">
+                      <span>Enfermos / En Tratamiento</span>
+                      <Stethoscope size={18} color={healthData.enfermos_count > 0 ? '#c2410c' : '#047857'} />
+                    </div>
+                    <span className="kpi-amount">{healthData.enfermos_count || 0} cabezas</span>
+                    <span className="kpi-meta">Con tratamiento activo o cuarentena</span>
+                  </div>
+
+                  <div className="financial-kpi-card kpi-costs">
+                    <div className="kpi-label-row">
+                      <span>Bajas / Muertos</span>
+                      <AlertTriangle size={18} color="#be123c" />
+                    </div>
+                    <span className="kpi-amount">{healthData.muertos_count || 0} cabezas</span>
+                    <span className="kpi-meta">Excluidos del hato activo</span>
+                  </div>
                 </div>
 
                 {healthData.withdrawal_animals?.length === 0 ? (

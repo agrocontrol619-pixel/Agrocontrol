@@ -25,6 +25,9 @@ class AnimalSerializer(serializers.ModelSerializer):
     gmd_actual = serializers.SerializerMethodField()
     tendencia = serializers.SerializerMethodField()
     dias_en_finca = serializers.SerializerMethodField()
+    en_retiro = serializers.SerializerMethodField()
+    fecha_apta_faeno = serializers.SerializerMethodField()
+    enfermo = serializers.SerializerMethodField()
     status = serializers.CharField(read_only=True)
 
     class Meta:
@@ -89,3 +92,35 @@ class AnimalSerializer(serializers.ModelSerializer):
 
     def get_tratamientos_count(self, obj):
         return obj.tratamientos.count()
+
+    def _get_tratamientos(self, obj):
+        if not hasattr(obj, '_cached_tratamientos'):
+            obj._cached_tratamientos = list(obj.tratamientos.all())
+        return obj._cached_tratamientos
+
+    def get_en_retiro(self, obj):
+        if obj.estado not in ['ACTIVO', 'ALIVE']:
+            return False
+        from django.utils import timezone
+        today = timezone.localdate()
+        return any(t.fecha_apta_faeno and t.fecha_apta_faeno > today for t in self._get_tratamientos(obj))
+
+    def get_fecha_apta_faeno(self, obj):
+        if obj.estado not in ['ACTIVO', 'ALIVE']:
+            return None
+        from django.utils import timezone
+        today = timezone.localdate()
+        fechas = [t.fecha_apta_faeno for t in self._get_tratamientos(obj) if t.fecha_apta_faeno and t.fecha_apta_faeno > today]
+        return str(max(fechas)) if fechas else None
+
+    def get_enfermo(self, obj):
+        if obj.estado not in ['ACTIVO', 'ALIVE']:
+            return False
+        from django.utils import timezone
+        today = timezone.localdate()
+        for t in self._get_tratamientos(obj):
+            if t.en_cuarentena and (not t.fecha_fin_cuarentena or t.fecha_fin_cuarentena >= today):
+                return True
+            if t.estado == 'EN_CURSO' and (not t.fecha_fin_tratamiento or t.fecha_fin_tratamiento > today):
+                return True
+        return False

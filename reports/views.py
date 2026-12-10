@@ -424,6 +424,18 @@ class HealthAndPasturesReportView(APIView):
         ]
         en_retiro_count = len(withdrawal_animals)
         aptos_count = max(0, active_count - en_retiro_count)
+        enfermos_count = (
+            qs['treatments']
+            .filter(animal__estado__in=['ACTIVO', 'ALIVE'])
+            .filter(
+                Q(en_cuarentena=True) & (Q(fecha_fin_cuarentena__isnull=True) | Q(fecha_fin_cuarentena__gte=today))
+                | Q(estado='EN_CURSO') & (Q(fecha_fin_tratamiento__isnull=True) | Q(fecha_fin_tratamiento__gt=today))
+            )
+            .values('animal_id')
+            .distinct()
+            .count()
+        )
+        muertos_count = qs['animals'].filter(estado__in=['MUERTO', 'DEAD']).count()
 
         # Ocupación vs Capacidad Geoespacial (lotes activos, planificados o con polígono)
         lots_qs = (
@@ -462,6 +474,8 @@ class HealthAndPasturesReportView(APIView):
             'active_animals_count': active_count,
             'aptos_count': aptos_count,
             'en_retiro_count': en_retiro_count,
+            'enfermos_count': enfermos_count,
+            'muertos_count': muertos_count,
             'withdrawal_animals': withdrawal_animals,
             'pasture_occupancy': pasture_occupancy,
         })

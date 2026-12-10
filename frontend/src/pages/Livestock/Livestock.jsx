@@ -234,6 +234,8 @@ export default function Livestock() {
         >
           <option value="">Todos los estados</option>
           <option value="ACTIVO">Activo</option>
+          <option value="EN_RETIRO">En Retiro</option>
+          <option value="ENFERMO">Enfermo</option>
           <option value="VENDIDO">Vendido</option>
           <option value="MUERTO">Muerto</option>
         </select>
@@ -295,7 +297,28 @@ export default function Livestock() {
                       <td>{animal.peso_entrada} kg</td>
                       <td>{animal.lote_detalle?.nombre || <span style={{color: 'gray', fontSize: '0.85rem'}}>Sin lote</span>}</td>
                       <td>
-                        <Badge label={animal.estado} color={estadoColor[animal.estado] || 'gray'} />
+                        <div className="flex flex-wrap items-center gap-1">
+                          {animal.estado === 'MUERTO' || animal.estado === 'DEAD' ? (
+                            <Badge label="MUERTO" color="red" />
+                          ) : animal.estado === 'VENDIDO' || animal.estado === 'SOLD' ? (
+                            <Badge label="VENDIDO" color="blue" />
+                          ) : (
+                            <>
+                              <Badge label="ACTIVO" color="green" />
+                              {animal.enfermo && (
+                                <Badge label="ENFERMO" color="amber" />
+                              )}
+                              {animal.en_retiro && (
+                                <span
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200"
+                                  title={animal.fecha_apta_faeno ? `Retiro hasta ${animal.fecha_apta_faeno}` : 'En período de retiro'}
+                                >
+                                  EN RETIRO
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <ActionButtonGroup>

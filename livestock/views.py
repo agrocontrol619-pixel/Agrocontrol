@@ -201,7 +201,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsProductionStaff]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = super().get_queryset().select_related('lote').prefetch_related('pesajes', 'tratamientos')
         if is_ganadero_user(self.request.user):
             queryset = queryset.filter(
                 models.Q(owner=self.request.user) | models.Q(lote__owner=self.request.user)
@@ -215,7 +215,27 @@ class AnimalViewSet(viewsets.ModelViewSet):
         if lote_id:
             queryset = queryset.filter(lote_id=lote_id)
         if estado:
-            queryset = queryset.filter(estado=estado)
+            est = estado.strip().upper()
+            today = timezone.localdate()
+            if est == 'EN_RETIRO':
+                queryset = queryset.filter(
+                    estado__in=['ACTIVO', 'ALIVE'],
+                    tratamientos__fecha_apta_faeno__gt=today,
+                ).distinct()
+            elif est == 'ENFERMO':
+                queryset = queryset.filter(
+                    estado__in=['ACTIVO', 'ALIVE'],
+                ).filter(
+                    models.Q(tratamientos__estado='EN_CURSO') | models.Q(tratamientos__en_cuarentena=True)
+                ).distinct()
+            elif est in ['ACTIVO', 'ALIVE']:
+                queryset = queryset.filter(estado__in=['ACTIVO', 'ALIVE'])
+            elif est in ['MUERTO', 'DEAD']:
+                queryset = queryset.filter(estado__in=['MUERTO', 'DEAD'])
+            elif est in ['VENDIDO', 'SOLD']:
+                queryset = queryset.filter(estado__in=['VENDIDO', 'SOLD'])
+            else:
+                queryset = queryset.filter(estado=est)
             
         return queryset
 

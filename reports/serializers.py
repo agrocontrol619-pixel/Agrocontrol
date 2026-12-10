@@ -85,5 +85,7 @@ class HealthAndPasturesReportSerializer(serializers.Serializer):
     active_animals_count = serializers.IntegerField()
     aptos_count = serializers.IntegerField()
     en_retiro_count = serializers.IntegerField()
+    enfermos_count = serializers.IntegerField(default=0)
+    muertos_count = serializers.IntegerField(default=0)
     withdrawal_animals = WithdrawalAnimalSerializer(many=True)
     pasture_occupancy = PastureOccupancySerializer(many=True)
