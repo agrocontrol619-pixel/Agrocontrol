@@ -3,16 +3,88 @@ import { useNavigate } from 'react-router-dom';
 import { veterinaryService } from '../../services/api';
 import {
   Stethoscope, AlertTriangle, CheckCircle2, Pill,
-  RefreshCw, Eye, Calendar, ShieldAlert
+  RefreshCw, Eye, Calendar, ShieldAlert, PlusCircle
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import ActionButton, { ActionButtonGroup } from '../../components/ActionButton';
+import Modal from '../../components/Modal';
 
 export default function DashboardVeterinario() {
   const navigate = useNavigate();
   const [treatments, setTreatments] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [extendTarget, setExtendTarget] = useState(null);
+  const [extendSaving, setExtendSaving] = useState(false);
+  const [extendError, setExtendError] = useState('');
+  const [extendForm, setExtendForm] = useState({
+    dias_tratamiento: '7',
+    dias_cuarentena: '7',
+    agregar_dosis: false,
+    medicamento_nombre: '',
+    dosis_aplicada: '',
+    notas: '',
+  });
+
+  const openExtendModal = (t) => {
+    setExtendError('');
+    setExtendTarget(t);
+    setExtendForm({
+      dias_tratamiento: '7',
+      dias_cuarentena: '7',
+      agregar_dosis: false,
+      medicamento_nombre: t.producto_nombre || '',
+      dosis_aplicada: t.dosis || '',
+      notas: '',
+    });
+  };
+
+  const addDaysIso = (baseStr, days) => {
+    const base = baseStr && baseStr > today ? new Date(`${baseStr}T00:00:00`) : new Date(`${today}T00:00:00`);
+    base.setDate(base.getDate() + days);
+    return base.toISOString().split('T')[0];
+  };
+
+  const handleExtendSubmit = async (e) => {
+    e.preventDefault();
+    if (!extendTarget) return;
+    setExtendError('');
+    setExtendSaving(true);
+    try {
+      const addTrDays = parseInt(extendForm.dias_tratamiento, 10) || 0;
+      const addQDays = parseInt(extendForm.dias_cuarentena, 10) || 0;
+      const newFinTratamiento = addTrDays > 0 ? addDaysIso(extendTarget.fecha_fin_tratamiento, addTrDays) : extendTarget.fecha_fin_tratamiento;
+      const newFinCuarentena = addQDays > 0 ? addDaysIso(extendTarget.fecha_fin_cuarentena, addQDays) : extendTarget.fecha_fin_cuarentena;
+
+      if (extendForm.agregar_dosis) {
+        await veterinaryService.addDose(extendTarget.id, {
+          producto: extendTarget.producto || undefined,
+          medicamento_nombre: extendForm.medicamento_nombre,
+          dosis_aplicada: extendForm.dosis_aplicada,
+          fecha_aplicacion: today,
+          fecha_fin_tratamiento: newFinTratamiento || undefined,
+          fecha_fin_cuarentena: newFinCuarentena || undefined,
+          en_cuarentena: addQDays > 0 ? true : extendTarget.en_cuarentena,
+          notas: extendForm.notas || 'Extensión de tratamiento por seguimiento clínico',
+          estado: 'EN_CURSO',
+        });
+      } else {
+        await veterinaryService.updateTreatment(extendTarget.id, {
+          estado: 'EN_CURSO',
+          fecha_fin_tratamiento: newFinTratamiento || null,
+          en_cuarentena: addQDays > 0 ? true : extendTarget.en_cuarentena,
+          fecha_fin_cuarentena: newFinCuarentena || null,
+        });
+      }
+
+      setExtendTarget(null);
+      await fetchClinicalData();
+    } catch (err) {
+      setExtendError(err.response?.data?.error || 'No se pudo extender el tratamiento o confinamiento.');
+    } finally {
+      setExtendSaving(false);
+    }
+  };
 
   const fetchClinicalData = async () => {
     setLoading(true);
@@ -205,6 +277,14 @@ export default function DashboardVeterinario() {
                             to={`/animal/${t.animal_arete}`}
                             icon={<Eye size={16} />}
                           />
+                          <button
+                            type="button"
+                            onClick={() => openExtendModal(t)}
+                            title="Extender días de tratamiento o confinamiento"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            <PlusCircle size={13} /> Extender
+                          </button>
                         </ActionButtonGroup>
                       </td>
                     </tr>
@@ -215,6 +295,126 @@ export default function DashboardVeterinario() {
           </div>
         )}
       </div>
+
+      {/* Modal Extender Tratamiento / Confinamiento */}
+      <Modal
+        isOpen={!!extendTarget}
+        onClose={() => setExtendTarget(null)}
+        title={extendTarget ? `Extender Seguimiento · Arete #${extendTarget.animal_arete}` : 'Extender Seguimiento'}
+        size="md"
+      >
+        {extendTarget && (
+          <form onSubmit={handleExtendSubmit} className="flex flex-col gap-3">
+            <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <strong>Diagnóstico:</strong> {extendTarget.diagnostico} ·{' '}
+              <strong>Producto:</strong> {extendTarget.producto_nombre}
+            </div>
+
+            {extendError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {extendError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  + Días de Tratamiento
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  value={extendForm.dias_tratamiento}
+                  onChange={(e) => setExtendForm((f) => ({ ...f, dias_tratamiento: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <span className="text-[10px] text-gray-400">0 = sin cambios</span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
+                  + Días de Confinamiento / Cuarentena
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  value={extendForm.dias_cuarentena}
+                  onChange={(e) => setExtendForm((f) => ({ ...f, dias_cuarentena: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <span className="text-[10px] text-gray-400">Aislamiento preventivo</span>
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none pt-1">
+              <input
+                type="checkbox"
+                checked={extendForm.agregar_dosis}
+                onChange={(e) => setExtendForm((f) => ({ ...f, agregar_dosis: e.target.checked }))}
+                className="!w-4 !h-4 shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>Aplicar también una nueva dosis hoy (recalcula días de retiro)</span>
+            </label>
+
+            {extendForm.agregar_dosis && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                    Medicamento *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={extendForm.medicamento_nombre}
+                    onChange={(e) => setExtendForm((f) => ({ ...f, medicamento_nombre: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                    Dosis aplicada *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={extendForm.dosis_aplicada}
+                    onChange={(e) => setExtendForm((f) => ({ ...f, dosis_aplicada: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold bg-white"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <input
+                    type="text"
+                    value={extendForm.notas}
+                    onChange={(e) => setExtendForm((f) => ({ ...f, notas: e.target.value }))}
+                    placeholder="Observación clínica (ej. No presentó mejoría, se amplía tratamiento)..."
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs bg-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setExtendTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={extendSaving}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-60 cursor-pointer"
+              >
+                {extendSaving ? 'Guardando...' : 'Guardar Extensión'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

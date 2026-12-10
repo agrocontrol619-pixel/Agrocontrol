@@ -152,6 +152,10 @@ class TreatmentViewSet(viewsets.ModelViewSet):
 
         fecha_inicio_raw = request.data.get('fecha_inicio')
         fecha_fin_raw = request.data.get('fecha_fin_tratamiento')
+        fecha_cuarentena_raw = request.data.get('fecha_fin_cuarentena')
+        dias_cuarentena_raw = request.data.get('dias_cuarentena')
+        en_cuarentena_flag = request.data.get('en_cuarentena')
+
         if fecha_inicio_raw:
             try:
                 treatment.fecha_inicio = date.fromisoformat(str(fecha_inicio_raw))
@@ -162,6 +166,22 @@ class TreatmentViewSet(viewsets.ModelViewSet):
                 treatment.fecha_fin_tratamiento = date.fromisoformat(str(fecha_fin_raw))
             except ValueError:
                 return Response({'error': 'Formato inválido en fecha de finalización (YYYY-MM-DD).'}, status=status.HTTP_400_BAD_REQUEST)
+        if fecha_cuarentena_raw:
+            try:
+                treatment.fecha_fin_cuarentena = date.fromisoformat(str(fecha_cuarentena_raw))
+                treatment.en_cuarentena = True
+            except ValueError:
+                return Response({'error': 'Formato inválido en fecha de cuarentena (YYYY-MM-DD).'}, status=status.HTTP_400_BAD_REQUEST)
+        elif dias_cuarentena_raw is not None and str(dias_cuarentena_raw).strip() != '':
+            try:
+                dias_q = max(1, int(dias_cuarentena_raw))
+                base_q = treatment.fecha_fin_cuarentena if (treatment.en_cuarentena and treatment.fecha_fin_cuarentena and treatment.fecha_fin_cuarentena > timezone.localdate()) else timezone.localdate()
+                treatment.fecha_fin_cuarentena = base_q + timedelta(days=dias_q)
+                treatment.en_cuarentena = True
+            except (TypeError, ValueError):
+                pass
+        elif en_cuarentena_flag is not None:
+            treatment.en_cuarentena = bool(en_cuarentena_flag)
 
         nuevo_estado = (request.data.get('estado') or '').strip().upper()
         if nuevo_estado in ['EN_CURSO', 'FINALIZADO']:
